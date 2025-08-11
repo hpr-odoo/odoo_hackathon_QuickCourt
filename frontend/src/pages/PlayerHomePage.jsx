@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 // FullCalendar
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
-import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
+// Icons
 import {
   Calendar,
   MapPin,
@@ -18,20 +18,19 @@ import {
   Plus,
   ChevronRight,
   Search,
+  CalendarDays,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
-// Mock data for dashboard
 const mockUserBookings = [
   {
     id: 1,
-    venue: "SBR Badminton",
-    location: "Vaishnodevi Cir",
+    venue: "SBR Badminton Arena",
+    location: "Vaishnodevi Circle",
     date: "2025-08-15",
     time: "10:00 AM",
     sport: "Badminton",
     status: "pending",
-    players: 4,
     image: "/assets/badminton.jpg",
   },
   {
@@ -47,13 +46,12 @@ const mockUserBookings = [
   },
   {
     id: 3,
-    venue: "Phoenix Sports Club",
+    venue: "Phoenix Cricket Ground",
     location: "Satellite",
     date: "2025-08-18",
     time: "7:00 AM",
     sport: "Cricket",
     status: "pending",
-    players: 11,
     image: "/assets/cricket.png",
   },
 ];
@@ -61,510 +59,406 @@ const mockUserBookings = [
 const mockNearbyVenues = [
   {
     id: 1,
-    name: "SBR Badminton",
-    location: "Vaishnodevi Cir",
-    rating: 4.5,
+    name: "SBR Badminton Arena",
+    location: "Vaishnodevi Circle",
+    rating: 4.8,
     distance: "1.2 km",
     price: 800,
     image: "/assets/badminton.jpg",
-    availability: "Available",
   },
   {
     id: 2,
-    name: "Premier Football Arena",
+    name: "Premier Football Turf",
     location: "Shilaj",
     rating: 4.7,
     distance: "2.1 km",
     price: 1200,
     image: "/assets/football.jpg",
-    availability: "2 slots left",
   },
   {
     id: 3,
-    name: "AquaFit Swimming",
+    name: "AquaFit Swimming Pool",
     location: "Bodakdev",
     rating: 4.6,
     distance: "1.8 km",
     price: 500,
     image: "/assets/swimming.jpg",
-    availability: "Available",
   },
 ];
 
-const mockCalendarEvents = [
-  { date: "2025-08-15", event: "Badminton at SBR", time: "10:00 AM" },
-  { date: "2025-08-18", event: "Cricket Match", time: "7:00 AM" },
-  { date: "2025-08-22", event: "Tennis Practice", time: "6:00 PM" },
-];
+// --- HELPER FUNCTIONS ---
+const to24h = (time12h) => {
+  if (!time12h) return "00:00";
+  const [time, modifier] = time12h.split(" ");
+  let [hours, minutes] = time.split(":");
+  if (hours === "12") hours = "00";
+  if (modifier?.toUpperCase() === "PM") {
+    hours = String(parseInt(hours, 10) + 12).padStart(2, "0");
+  }
+  return `${String(hours).padStart(2, "0")}:${minutes}`;
+};
 
-// Loading skeleton component
-const StatCardSkeleton = () => (
-  <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 animate-pulse">
-    <div className="flex items-center">
-      <div className="p-3 bg-gray-200 rounded-lg">
-        <div className="h-6 w-6 bg-gray-300 rounded"></div>
+const combineDateTime = (dateStr, timeStr) => {
+  try {
+    const t = to24h(timeStr);
+    return `${dateStr}T${t}:00`;
+  } catch {
+    return dateStr;
+  }
+};
+
+// --- SUB-COMPONENTS for better structure ---
+
+const DashboardHeader = ({ user }) => {
+  const formatDate = (date) =>
+    new Intl.DateTimeFormat("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    }).format(date);
+
+  return (
+    <div className="mb-10">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-lg text-slate-600 font-medium">
+            {formatDate(new Date())}
+          </p>
+          <h1 className="text-3xl md:text-4xl font-bold text-slate-900 tracking-tight">
+            Welcome back, {user?.fullName?.split(" ")[0] || "Player"}!
+          </h1>
+        </div>
+        <div className="mt-4 sm:mt-0">
+          <Link
+            to="/venues"
+            className="inline-flex items-center justify-center px-5 py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-all duration-300 shadow-sm hover:shadow-lg hover:-translate-y-0.5"
+          >
+            <Plus className="h-5 w-5 mr-2" />
+            Book a Venue
+          </Link>
+        </div>
       </div>
-      <div className="ml-4 flex-1">
-        <div className="h-4 bg-gray-200 rounded w-24 mb-2"></div>
-        <div className="h-6 bg-gray-200 rounded w-16"></div>
+    </div>
+  );
+};
+
+const StatCard = ({ icon: Icon, label, value, colorClass, isLoading }) => {
+  if (isLoading) {
+    return (
+      <div className="bg-white rounded-2xl p-5 shadow-sm animate-pulse">
+        <div className="flex items-center">
+          <div className="w-12 h-12 bg-slate-200 rounded-xl"></div>
+          <div className="ml-4 flex-1">
+            <div className="h-4 bg-slate-200 rounded w-3/4 mb-2"></div>
+            <div className="h-6 bg-slate-200 rounded w-1/2"></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-2xl p-5 shadow-md border border-slate-100/80 hover:shadow-xl transition-all duration-300">
+      <div className="flex items-center">
+        <div className={`p-3 ${colorClass.bg} rounded-xl`}>
+          <Icon className={`h-6 w-6 ${colorClass.text}`} />
+        </div>
+        <div className="ml-4">
+          <p className="text-sm font-medium text-slate-600">{label}</p>
+          <p className="text-2xl font-bold text-slate-900">{value}</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const BookingWidget = () => (
+  <div className="bg-white p-6 rounded-2xl shadow-md border border-slate-100/80 mb-8">
+    <h3 className="text-xl font-bold text-slate-900 mb-4">
+      Find & Book a Venue
+    </h3>
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+      <div className="lg:col-span-2">
+        <label
+          htmlFor="sport"
+          className="block text-sm font-medium text-slate-700 mb-1"
+        >
+          Sport / Activity
+        </label>
+        <div className="relative">
+          <Activity className="h-5 w-5 text-slate-400 absolute top-1/2 left-3 -translate-y-1/2" />
+          <input
+            type="text"
+            id="sport"
+            placeholder="e.g., Badminton, Cricket"
+            className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+          />
+        </div>
+      </div>
+      <div>
+        <label
+          htmlFor="date"
+          className="block text-sm font-medium text-slate-700 mb-1"
+        >
+          Date
+        </label>
+        <div className="relative">
+          <CalendarDays className="h-5 w-5 text-slate-400 absolute top-1/2 left-3 -translate-y-1/2" />
+          <input
+            type="date"
+            id="date"
+            className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+          />
+        </div>
+      </div>
+      <button className="w-full bg-blue-600 text-white font-semibold rounded-lg py-2.5 hover:bg-blue-700 transition-colors shadow-sm flex items-center justify-center">
+        <Search className="h-5 w-5 mr-2" />
+        Search
+      </button>
+    </div>
+  </div>
+);
+
+const UpcomingBookingCard = ({ booking }) => (
+  <Link to={`/bookings/${booking.id}`} className="block group">
+    <div className="flex items-center space-x-4 p-4 bg-white rounded-2xl border border-slate-200/60 group-hover:bg-slate-50 group-hover:shadow-lg transition-all duration-300">
+      <img
+        src={booking.image}
+        alt={booking.sport}
+        className="w-20 h-20 rounded-xl object-cover flex-shrink-0"
+      />
+      <div className="flex-1 min-w-0">
+        <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider">
+          {booking.sport}
+        </p>
+        <h4 className="font-bold text-slate-800 text-lg truncate">
+          {booking.venue}
+        </h4>
+        <div className="flex items-center text-sm text-slate-500 mt-1">
+          <MapPin className="h-4 w-4 mr-1.5 flex-shrink-0" />
+          <span className="truncate">{booking.location}</span>
+        </div>
+        <div className="flex items-center text-sm text-slate-500 mt-0.5">
+          <Clock className="h-4 w-4 mr-1.5 flex-shrink-0" />
+          <span>
+            {booking.date} at {booking.time}
+          </span>
+        </div>
+      </div>
+      <ChevronRight className="h-6 w-6 text-slate-400 group-hover:text-blue-600 transition-colors" />
+    </div>
+  </Link>
+);
+
+const NearbyVenueCard = ({ venue }) => (
+  <div className="bg-white rounded-2xl overflow-hidden shadow-md border border-slate-100/80 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+    <div className="relative">
+      <img
+        src={venue.image}
+        alt={venue.name}
+        className="w-full h-44 object-cover"
+      />
+      <div className="absolute top-3 right-3 bg-white/80 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold text-slate-800 flex items-center">
+        <MapPin className="w-3 h-3 mr-1" /> {venue.distance}
+      </div>
+    </div>
+    <div className="p-5">
+      <div className="flex justify-between items-start">
+        <h3 className="font-bold text-slate-900 text-lg mb-2 truncate pr-2">
+          {venue.name}
+        </h3>
+        <div className="flex items-center flex-shrink-0 bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full">
+          <Star className="h-4 w-4 text-yellow-500" fill="currentColor" />
+          <span className="text-sm font-semibold ml-1">{venue.rating}</span>
+        </div>
+      </div>
+      <p className="text-sm text-slate-600 mb-4">{venue.location}</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-xl font-bold text-slate-900">₹{venue.price}</p>
+          <p className="text-xs font-medium text-slate-500">per hour</p>
+        </div>
+        <Link
+          to={`/venues/${venue.id}`}
+          className="px-5 py-2.5 bg-blue-100 text-blue-700 font-semibold rounded-lg hover:bg-blue-600 hover:text-white transition-all duration-300"
+        >
+          Book Now
+        </Link>
       </div>
     </div>
   </div>
 );
 
+// --- MAIN COMPONENT ---
 const PlayerHomePage = () => {
   const { user } = useAuth();
-  const [currentDate] = useState(new Date());
   const [calendarEvents, setCalendarEvents] = useState([]);
-  const [stats, setStats] = useState({
-    totalBookings: 0,
-    hoursPlayed: 0,
-    favoriteVenues: 0,
-    newAchievements: 0,
-  });
+  const [stats, setStats] = useState({});
   const [isLoading, setIsLoading] = useState(true);
+  const [upcomingBookings, setUpcomingBookings] = useState([]);
 
-  // Simulate loading stats
+  // Simulate loading data
   useEffect(() => {
     const timer = setTimeout(() => {
       setStats({
         totalBookings: 15,
         hoursPlayed: 42,
         favoriteVenues: 8,
-        newAchievements: 3,
+        achievements: 3,
       });
-      setIsLoading(false);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, []);
 
-  const formatDate = (date) => {
-    return new Intl.DateTimeFormat("en-US", {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    }).format(date);
-  };
+      const upcoming = mockUserBookings.filter((b) => b.status === "pending");
+      setUpcomingBookings(upcoming);
 
-  // Helpers to build calendar events from mock data
-  const to24h = (time12h) => {
-    if (!time12h) return "00:00";
-    const [time, modifier] = time12h.split(" ");
-    let [hours, minutes] = time.split(":");
-    if (hours === "12") hours = "00";
-    if (modifier?.toUpperCase() === "PM")
-      hours = String(parseInt(hours, 10) + 12).padStart(2, "0");
-    return `${hours}:${minutes}`;
-  };
-
-  const combineDateTime = (dateStr, timeStr) => {
-    try {
-      const t = to24h(timeStr);
-      return `${dateStr}T${t}:00`;
-    } catch {
-      return dateStr;
-    }
-  };
-
-  // Simulate loading calendar events from an API
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const bookingEvents = mockUserBookings.map((b) => ({
+      const allEvents = mockUserBookings.map((b) => ({
         id: `booking-${b.id}`,
-        title: `${b.sport} • ${b.venue}`,
+        title: `${b.sport} @ ${b.venue}`,
         start: combineDateTime(b.date, b.time),
         allDay: false,
-        extendedProps: {
-          location: b.location,
-          status: b.status,
-          players: b.players,
-        },
+        extendedProps: { status: b.status },
+        backgroundColor: b.status === "pending" ? "#3b82f6" : "#16a34a", // blue-500 or green-600
+        borderColor: b.status === "pending" ? "#3b82f6" : "#16a34a",
       }));
-      const reminderEvents = mockCalendarEvents.map((e, i) => ({
-        id: `reminder-${i}`,
-        title: e.event,
-        start: combineDateTime(e.date, e.time),
-        allDay: false,
-        extendedProps: { type: "reminder" },
-      }));
-      setCalendarEvents([...bookingEvents, ...reminderEvents]);
-    }, 600);
+      setCalendarEvents(allEvents);
+
+      setIsLoading(false);
+    }, 1200);
     return () => clearTimeout(timer);
   }, []);
 
-  const quickActions = [
+  const statCardsData = [
     {
-      title: "Book a Venue",
-      description: "Find and book nearby sports venues",
-      icon: Building2,
-      link: "/venues",
-      color: "bg-blue-500",
-    },
-    {
-      title: "Find Players",
-      description: "Connect with other sports enthusiasts",
-      icon: Users,
-      link: "/players",
-      color: "bg-green-500",
-    },
-    {
-      title: "My Bookings",
-      description: "View and manage your bookings",
+      label: "Total Bookings",
+      value: stats.totalBookings,
       icon: Calendar,
-      link: "/bookings",
-      color: "bg-purple-500",
+      color: { bg: "bg-blue-100", text: "text-blue-600" },
     },
     {
-      title: "Browse Sports",
-      description: "Explore different sports categories",
-      icon: Activity,
-      link: "/sports",
-      color: "bg-orange-500",
+      label: "Hours Played",
+      value: stats.hoursPlayed,
+      icon: Clock,
+      color: { bg: "bg-green-100", text: "text-green-600" },
+    },
+    {
+      label: "Favorite Venues",
+      value: stats.favoriteVenues,
+      icon: Bookmark,
+      color: { bg: "bg-purple-100", text: "text-purple-600" },
+    },
+    {
+      label: "Achievements",
+      value: stats.achievements,
+      icon: TrendingUp,
+      color: { bg: "bg-orange-100", text: "text-orange-600" },
     },
   ];
 
   return (
-    <div className="bg-gray-50 min-h-screen">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 max-w-7xl">
-        {/* Welcome Section */}
-        <div className="mb-10">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2 tracking-tight">
-                Welcome back, {user?.fullName?.split(" ")[0] || "Player"}
-              </h1>
-              <p className="text-base md:text-lg text-gray-600 font-medium">
-                {formatDate(currentDate)}
-              </p>
-            </div>
-            <div className="mt-4 sm:mt-0">
-              <Link
-                to="/venues"
-                className="inline-flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors duration-200 shadow-sm hover:shadow-md"
-              >
-                <Plus className="h-5 w-5 mr-2" />
-                Quick Book
-              </Link>
-            </div>
-          </div>
-        </div>
+    <div className="bg-slate-50 min-h-screen">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 max-w-screen-2xl">
+        <DashboardHeader user={user} />
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-          {isLoading ? (
-            Array.from({ length: 4 }).map((_, index) => (
-              <StatCardSkeleton key={index} />
-            ))
-          ) : (
-            <>
-              <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-200">
-                <div className="flex items-center">
-                  <div className="p-3 bg-blue-100 rounded-xl">
-                    <Calendar className="h-6 w-6 text-blue-600" />
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">
-                      Total Bookings
-                    </p>
-                    <p className="text-2xl font-bold text-gray-900">
-                      {stats.totalBookings}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-200">
-                <div className="flex items-center">
-                  <div className="p-3 bg-green-100 rounded-xl">
-                    <Clock className="h-6 w-6 text-green-600" />
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">
-                      Hours Played
-                    </p>
-                    <p className="text-2xl font-bold text-gray-900">
-                      {stats.hoursPlayed}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-200">
-                <div className="flex items-center">
-                  <div className="p-3 bg-purple-100 rounded-xl">
-                    <Bookmark className="h-6 w-6 text-purple-600" />
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">
-                      Favorite Venues
-                    </p>
-                    <p className="text-2xl font-bold text-gray-900">
-                      {stats.favoriteVenues}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-200">
-                <div className="flex items-center">
-                  <div className="p-3 bg-orange-100 rounded-xl">
-                    <TrendingUp className="h-6 w-6 text-orange-600" />
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">
-                      Achievements
-                    </p>
-                    <p className="text-2xl font-bold text-gray-900">
-                      {stats.newAchievements}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          {statCardsData.map((stat, i) => (
+            <StatCard
+              key={i}
+              icon={stat.icon}
+              label={stat.label}
+              value={stat.value}
+              colorClass={stat.color}
+              isLoading={isLoading}
+            />
+          ))}
         </div>
 
         {/* Main Dashboard Grid */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 mb-10">
-          {/* Recent Bookings */}
-          <div className="xl:col-span-2">
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-              <div className="p-6 border-b border-gray-100">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xl font-semibold text-gray-900">
-                    Recent Bookings
-                  </h2>
-                  <Link
-                    to="/bookings"
-                    className="inline-flex items-center text-blue-600 hover:text-blue-700 text-sm font-medium transition-colors duration-200"
-                  >
-                    View all <ChevronRight className="h-4 w-4 ml-1" />
-                  </Link>
-                </div>
-              </div>
-              <div className="p-6">
-                <div className="space-y-4">
-                  {mockUserBookings.map((booking) => (
-                    <div
-                      key={booking.id}
-                      className="flex items-center p-4 border border-gray-100 rounded-xl hover:bg-gray-50 transition-colors duration-200 group"
-                    >
-                      <img
-                        src={booking.image}
-                        alt={booking.sport}
-                        className="w-16 h-16 rounded-lg object-cover flex-shrink-0"
-                      />
-                      <div className="ml-4 flex-1 min-w-0">
-                        <h3 className="font-semibold text-gray-900 text-lg mb-1 truncate">
-                          {booking.venue}
-                        </h3>
-                        <div className="flex flex-wrap items-center text-sm text-gray-600 gap-3">
-                          <div className="flex items-center">
-                            <MapPin className="h-4 w-4 mr-1 text-gray-400" />
-                            {booking.location}
-                          </div>
-                          <div className="flex items-center">
-                            <Clock className="h-4 w-4 mr-1 text-gray-400" />
-                            {booking.date} at {booking.time}
-                          </div>
-                          {booking.players && (
-                            <div className="flex items-center">
-                              <Users className="h-4 w-4 mr-1 text-gray-400" />
-                              {booking.players} players
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <div className="text-right ml-4 flex-shrink-0">
-                        <span
-                          className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
-                            booking.status === "pending"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-green-100 text-green-800"
-                          }`}
-                        >
-                          {booking.status}
-                        </span>
-                        {booking.rating && (
-                          <div className="flex items-center mt-2 justify-end">
-                            <Star className="h-4 w-4 text-yellow-400 fill-current" />
-                            <span className="text-sm text-gray-600 ml-1 font-medium">
-                              {booking.rating}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+          {/* Left Column (Main content) */}
+          <div className="lg:col-span-3">
+            {/* New Booking Widget */}
+            <BookingWidget />
 
-          {/* Personal Calendar */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-            <div className="p-6 border-b border-gray-100">
-              <h2 className="text-xl font-semibold text-gray-900">
-                Personal Calendar
-              </h2>
-            </div>
-            <div className="p-4">
-              <div className="max-w-full">
-                <FullCalendar
-                  plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-                  initialView="dayGridMonth"
-                  height={380}
-                  aspectRatio={1.2}
-                  headerToolbar={{
-                    left: "prev,next",
-                    center: "title",
-                    right: "today",
-                  }}
-                  events={calendarEvents}
-                  eventTimeFormat={{
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: true,
-                  }}
-                  firstDay={1}
-                  dayMaxEvents={1}
-                  selectable={true}
-                  selectMirror={true}
-                  eventDisplay="block"
-                  dayHeaderFormat={{ weekday: "short" }}
-                  titleFormat={{ month: "short", year: "numeric" }}
-                  eventClassNames={(arg) => {
-                    const status = arg.event.extendedProps?.status;
-                    const base = [
-                      "text-xs",
-                      "rounded-sm",
-                      "border",
-                      "px-1",
-                      "font-medium",
-                    ];
-                    if (status === "pending")
-                      return [
-                        ...base,
-                        "bg-blue-50",
-                        "border-blue-200",
-                        "text-blue-700",
-                      ];
-                    if (status === "completed")
-                      return [
-                        ...base,
-                        "bg-green-50",
-                        "border-green-200",
-                        "text-green-700",
-                      ];
-                    return [
-                      ...base,
-                      "bg-gray-50",
-                      "border-gray-200",
-                      "text-gray-700",
-                    ];
-                  }}
-                  slotLabelFormat={{
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: true,
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Quick Actions */}
-        <div className="mb-10">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">
-            Quick Actions
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {quickActions.map((action, index) => (
-              <Link
-                key={index}
-                to={action.link}
-                className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 group"
-              >
-                <div
-                  className={`p-4 ${action.color} rounded-xl w-fit mb-4 group-hover:scale-110 transition-transform duration-200`}
+            {/* Nearby Venues */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-2xl font-bold text-slate-800">
+                  Venues Near You
+                </h2>
+                <Link
+                  to="/venues"
+                  className="inline-flex items-center text-blue-600 hover:text-blue-700 font-semibold transition-colors"
                 >
-                  <action.icon className="h-7 w-7 text-white" />
-                </div>
-                <h3 className="font-semibold text-gray-900 mb-2 text-lg">
-                  {action.title}
-                </h3>
-                <p className="text-sm text-gray-600 leading-relaxed">
-                  {action.description}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        {/* Nearby Venues */}
-        <div>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">
-              Venues Near You
-            </h2>
-            <Link
-              to="/venues"
-              className="inline-flex items-center text-blue-600 hover:text-blue-700 text-sm font-medium transition-colors duration-200"
-            >
-              Browse all <ChevronRight className="h-4 w-4 ml-1" />
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {mockNearbyVenues.map((venue) => (
-              <div
-                key={venue.id}
-                className="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-300 group"
-              >
-                <div className="relative">
-                  <img
-                    src={venue.image}
-                    alt={venue.name}
-                    className="w-full h-40 object-cover"
-                  />
-                  <div className="absolute top-2 right-2 bg-white/80 backdrop-blur-sm px-2 py-1 rounded-full text-xs font-semibold text-gray-800">
-                    {venue.distance}
-                  </div>
-                </div>
-                <div className="p-5">
-                  <h3 className="font-semibold text-gray-900 text-lg mb-2 truncate">
-                    {venue.name}
-                  </h3>
-                  <div className="flex items-center text-sm text-gray-600 mb-4">
-                    <MapPin className="h-4 w-4 mr-1.5 text-gray-400" />
-                    {venue.location}
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center">
-                      <Star className="h-5 w-5 text-yellow-400 fill-current" />
-                      <span className="text-sm text-gray-800 font-semibold ml-1">
-                        {venue.rating}
-                      </span>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-lg font-bold text-gray-900">
-                        ₹{venue.price}
-                        <span className="text-sm font-normal text-gray-500">
-                          /hr
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    to={`/venues/${venue.id}`}
-                    className="mt-4 w-full inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors duration-200"
-                  >
-                    Book Now
-                  </Link>
-                </div>
+                  View all <ChevronRight className="h-5 w-5 ml-1" />
+                </Link>
               </div>
-            ))}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {mockNearbyVenues.map((venue) => (
+                  <NearbyVenueCard key={venue.id} venue={venue} />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column (Side content) */}
+          <div className="lg:col-span-2 space-y-8">
+            {/* Upcoming Bookings */}
+            <div className="bg-white p-6 rounded-2xl shadow-md border border-slate-100/80">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-2xl font-bold text-slate-800">Upcoming</h2>
+                <Link
+                  to="/bookings"
+                  className="inline-flex items-center text-blue-600 hover:text-blue-700 font-semibold transition-colors"
+                >
+                  All bookings <ChevronRight className="h-5 w-5 ml-1" />
+                </Link>
+              </div>
+              <div className="space-y-4">
+                {isLoading ? (
+                  Array.from({ length: 2 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="h-24 bg-slate-100 rounded-2xl animate-pulse"
+                    ></div>
+                  ))
+                ) : upcomingBookings.length > 0 ? (
+                  upcomingBookings.map((booking) => (
+                    <UpcomingBookingCard key={booking.id} booking={booking} />
+                  ))
+                ) : (
+                  <p className="text-center py-8 text-slate-500">
+                    No upcoming bookings.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Personal Calendar */}
+            <div className="bg-white p-4 rounded-2xl shadow-md border border-slate-100/80">
+              <div className="p-2 border-b border-slate-200 mb-2">
+                <h2 className="text-xl font-bold text-slate-800">
+                  Your Calendar
+                </h2>
+              </div>
+              <FullCalendar
+                plugins={[dayGridPlugin, interactionPlugin]}
+                initialView="dayGridMonth"
+                height={400}
+                headerToolbar={{
+                  left: "prev",
+                  center: "title",
+                  right: "next today",
+                }}
+                events={calendarEvents}
+                firstDay={1}
+                dayMaxEvents={true}
+                eventDisplay="block"
+                dayHeaderFormat={{ weekday: "short" }}
+                titleFormat={{ month: "short", year: "numeric" }}
+                eventClassNames="cursor-pointer text-white font-medium text-xs p-1 border-none rounded-md"
+              />
+            </div>
           </div>
         </div>
       </div>

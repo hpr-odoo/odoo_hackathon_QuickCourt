@@ -65,7 +65,6 @@ const Login = ({ onSwitchToSignup, onForgotPassword }) => {
 
     const result = await login(formData.email, formData.password);
     if (result.success) {
-      // Redirect to homepage after successful login
       navigate("/");
     } else {
       setErrors({ general: result.error });
@@ -144,9 +143,7 @@ const Login = ({ onSwitchToSignup, onForgotPassword }) => {
                 )}
               </button>
             </div>
-            <p className="mt-1 text-xs text-gray-500">
-              8–20 characters, include one special character.
-            </p>
+
             {errors.password && (
               <p className="mt-1 text-sm text-red-600">{errors.password}</p>
             )}

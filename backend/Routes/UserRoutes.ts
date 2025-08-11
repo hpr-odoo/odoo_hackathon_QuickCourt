@@ -1,17 +1,41 @@
 import express from "express";
 import {
-  loginValidation,
-  signupValidation,
-} from "../Middlewares/AuthValidation";
+  userUpdateValidation,
+  userDeleteValidation,
+  userProfileValidation,
+} from "../Middlewares/UserValidation";
+import {
+  getUserProfile,
+  getAllUsers,
+  updateUser,
+  deleteUser,
+} from "../Controllers/UserController";
+import { checkUserStatus } from "../Middlewares/StatusCheck";
 
-import { login, signup } from "../Controllers/AuthController";
 const Router = express.Router();
 
-Router.route("/signup").post(signupValidation, signup);
-Router.route("/login").post(loginValidation, login);
+// Get all users (admin only)
+Router.route("/").get(checkUserStatus, getAllUsers);
 
-Router.route("/").get(getAllUsers);
-Router.route("/:id/delete").post(userDeleteValidation, deleteUser);
-Router.route("/:id/update").post(userUpdateValidation, updateUser);
+// Get user profile by ID
+Router.route("/:id").get(
+  userProfileValidation,
+  checkUserStatus,
+  getUserProfile
+);
+
+// Update user profile
+Router.route("/:id/update").post(
+  userUpdateValidation,
+  checkUserStatus,
+  updateUser
+);
+
+// Set user status to inactive (delete)
+Router.route("/:id/delete").post(
+  userDeleteValidation,
+  checkUserStatus,
+  deleteUser
+);
 
 export default Router;

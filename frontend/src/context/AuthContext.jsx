@@ -48,17 +48,25 @@ export const AuthProvider = ({ children }) => {
       try {
         const payload = decodeJWT(token);
         if (payload && payload.exp * 1000 > Date.now()) {
-          // Token is valid and not expired
-          const userData = {
-            id: payload.id,
-            email: payload.email,
-            role: payload.role.toLowerCase(),
-            status: payload.status,
-            fullName: payload.fullName || payload.email.split("@")[0],
-            profilePic: payload.profilePic || undefined,
-          };
-          setUser(userData);
-          setIsAuthenticated(true);
+          // Check if user account is active
+          if (payload.status !== "ACTIVE") {
+            toast.error("Your account is inactive. Please contact support.");
+            removeToken();
+            setUser(null);
+            setIsAuthenticated(false);
+          } else {
+            // Token is valid and not expired, and user is active
+            const userData = {
+              id: payload.id,
+              email: payload.email,
+              role: payload.role.toLowerCase(),
+              status: payload.status,
+              fullName: payload.fullName || payload.email.split("@")[0],
+              profilePic: payload.profilePic || undefined,
+            };
+            setUser(userData);
+            setIsAuthenticated(true);
+          }
         } else {
           removeToken();
         }
@@ -220,12 +228,20 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Helper function to convert file to base64
   const convertToBase64 = (file) => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result);
+      reader.onload = () => {
+        const result = reader.result;
+        // Check file size (1MB limit for base64)
+        if (result.length > 1400000) {
+          // ~1MB base64 string
+          reject(new Error("Image too large. Please use an image under 1MB."));
+        } else {
+          resolve(result);
+        }
+      };
       reader.onerror = (error) => reject(error);
     });
   };
@@ -237,12 +253,10 @@ export const AuthProvider = ({ children }) => {
     toast.success("Logged out successfully!");
   };
 
-  // Verify OTP in a dedicated step and complete signup with backend
   const verifyOTP = async (otpString) => {
     try {
       setLoading(true);
 
-      // Retrieve temp signup data saved during Send OTP
       const temp = JSON.parse(
         localStorage.getItem("quickcourt_signup_temp") || "{}"
       );
@@ -331,6 +345,97 @@ export const AuthProvider = ({ children }) => {
     return await sendOtp(_email, _fullName);
   };
 
+  // Update user profile
+  const updateProfile = async (updateData) => {
+    if (!user) {
+      toast.error("No user logged in");
+      return { success: false, error: "No user logged in" };
+    }
+
+    try {
+      setLoading(true);
+
+      const requestData = { ...updateData };
+
+      // Handle profile picture - optimize size
+      if (updateData.profilePic) {
+        try {
+          if (typeof updateData.profilePic === "string") {
+            // Already base64 string
+            requestData.profilePic = updateData.profilePic;
+          } else {
+            // File object, convert to base64 with size check
+            requestData.profilePic = await convertToBase64(
+              updateData.profilePic
+            );
+          }
+        } catch (error) {
+          toast.error(error.message);
+          return { success: false, error: error.message };
+        }
+      }
+
+      const response = await fetch(`${API_BASE_URL}/user/${user.id}/update`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${getToken()}`,
+        },
+        body: JSON.stringify(requestData),
+      });
+
+      const data = await response.json();
+
+      // Check if account is inactive
+      if (response.status === 403 && data.message?.includes("inactive")) {
+        toast.error("Your account is inactive. Please contact support.");
+        logout();
+        return { success: false, error: "Account inactive" };
+      }
+
+      if (data.success && data.data) {
+        const { user: updatedUser, token: newToken } = data.data;
+
+        // Update user state with new data
+        const newUserData = {
+          id: updatedUser._id,
+          email: updatedUser.email,
+          role: (updatedUser.role || "user").toLowerCase(),
+          status: updatedUser.status,
+          fullName: updatedUser.fullName,
+          profilePic: updatedUser.profilePic || undefined,
+        };
+
+        setUser(newUserData);
+        if (newToken) {
+          setToken(newToken);
+        }
+
+        toast.success("Profile updated successfully!");
+        return { success: true };
+      } else {
+        toast.error(data.message || "Failed to update profile");
+        return { success: false, error: data.message };
+      }
+    } catch (error) {
+      console.error("Update profile error:", error);
+
+      // Handle specific error cases
+      if (
+        error.message.includes("431") ||
+        error.message.includes("Request Header Fields Too Large")
+      ) {
+        toast.error("Image too large. Please use a smaller image.");
+      } else {
+        toast.error("Failed to update profile. Please try again.");
+      }
+
+      return { success: false, error: error.message };
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const value = {
     user,
     loading,
@@ -341,6 +446,7 @@ export const AuthProvider = ({ children }) => {
     verifyOTP,
     logout,
     resendOTP,
+    updateProfile,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

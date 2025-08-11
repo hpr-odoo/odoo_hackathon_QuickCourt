@@ -39,6 +39,7 @@ const signupValidation = [
     .isLength({ min: 6, max: 6 })
     .withMessage("OTP must be 6 digits"),
   body("avatar")
+    .optional({ checkFalsy: true })
     .matches(/^data:image\/(png|jpeg|jpg|gif);base64,[A-Za-z0-9+/]+={0,2}$/)
     .withMessage("Avatar must be a valid Base64-encoded image"),
 ];

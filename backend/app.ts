@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import AuthRouter from "./Routes/AuthRoutes";
 import AdminRouter from "./Routes/AdminRoutes";
+import UserRouter from "./Routes/UserRoutes";
 import { isAccountActive } from "./Middlewares/AccountStatus";
 import { isAccountAdmin } from "./Middlewares/AdminMiddleware";
 
@@ -24,11 +25,12 @@ app.use(
 );
 
 app.use(cookieParser());
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.use(express.json({ limit: "10mb" }));
 app.use(isAccountActive);
 app.use("/", AuthRouter);
 app.use("/admin", isAccountAdmin, AdminRouter);
+app.use("/user", UserRouter);
 
 (async function connectAndStart() {
   await mongoose

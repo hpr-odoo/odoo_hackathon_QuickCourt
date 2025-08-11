@@ -107,20 +107,13 @@ const signup = async (req: Request, res: Response) => {
     }
 
     // Normalize OTP to string and validate
-    const providedOtpStr = String(otp).trim();
-    if (!/^[0-9]{6}$/.test(providedOtpStr)) {
-      const response: StandardResponse = {
-        message: "Invalid OTP format",
-        success: false,
-      };
-      return res.status(401).json(response);
-    }
 
     //Check if otp is correct
     const getOtp = await emailOtpModel
       .findOne({ email })
       .sort({ createdAt: -1 })
-      .exec();
+      .lean();
+    // .exec();
 
     if (!getOtp) {
       const response: StandardResponse = {
@@ -130,15 +123,23 @@ const signup = async (req: Request, res: Response) => {
 
       return res.status(401).json(response);
     }
-    const storedOtpStr = String(getOtp.otp);
-    if (storedOtpStr !== providedOtpStr) {
+
+    if (getOtp.otp !== parseInt(otp as string, 10)) {
       const response: StandardResponse = {
         message: "Wrong otp",
         success: false,
       };
-
       return res.status(401).json(response);
     }
+    // const storedOtpStr = String(getOtp.otp);
+    // if (storedOtpStr !== providedOtpStr) {
+    //   const response: StandardResponse = {
+    //     message: "Wrong otp",
+    //     success: false,
+    //   };
+
+    //   return res.status(401).json(response);
+    // }
 
     // Hash password
     const salt = await bcrypt.genSalt(10);
@@ -244,6 +245,16 @@ const login = async (req: Request, res: Response) => {
       };
 
       return res.status(401).json(response);
+    }
+
+    // Check if user account is active
+    if (people.status !== ROLE_STATUS.ACTIVE) {
+      const response: StandardResponse = {
+        message: `Account is inactive. Please contact support.`,
+        success: false,
+      };
+
+      return res.status(403).json(response);
     }
 
     const modelname = (people.constructor as any).modelName;
