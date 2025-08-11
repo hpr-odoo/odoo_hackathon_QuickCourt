@@ -1,10 +1,10 @@
 import express from "express";
-import { loginValidation, signupValidation } from "../Middlewares/validation";
-
 import {
-  login,
-  signup
-} from "../Controllers/AuthController";
+  loginValidation,
+  signupValidation,
+} from "../Middlewares/AuthValidation";
+
+import { login, signup } from "../Controllers/AuthController";
 const Router = express.Router();
 
 Router.route("/signup").post(signupValidation, signup);

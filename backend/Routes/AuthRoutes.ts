@@ -1,5 +1,9 @@
 import express from "express";
-import { loginValidation, otpValidation, signupValidation } from "../Middlewares/validation";
+import {
+  loginValidation,
+  otpValidation,
+  signupValidation,
+} from "../Middlewares/AuthValidation";
 
 import { login, signup, sendOtp } from "../Controllers/AuthController";
 const Router = express.Router();
