@@ -3,7 +3,12 @@ import { StandardResponse } from "../Types/GeneralTypes";
 import { userModel } from "../Models/User";
 import { cookieCheckerFunction } from "./cookieChecker";
 import { ROLE_STATUS } from "../Types/Enums";
-const isAccountActiveMiddlewarePathsToSkip = [/^\/user\/signup$/];
+// Public routes that shouldn't require auth/token
+const isAccountActiveMiddlewarePathsToSkip = [
+  /^\/signup$/,
+  // /^\/login$/,
+  /^\/sendOtp$/,
+];
 
 export const isAccountActive = async (
   req: Request,
@@ -19,7 +24,7 @@ export const isAccountActive = async (
 
     let userAccountStatus;
 
-    if (req.path === "/user/login") {
+    if (req.path === "/login") {
       userAccountStatus = await userModel.findOne({
         email: req.body.email,
       });

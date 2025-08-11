@@ -1,11 +1,7 @@
 import { Request, Response } from "express";
 import { validationResult } from "express-validator";
 import { Types } from "mongoose";
-import {
-  DataResponse,
-  decodedTokenPayload,
-  StandardResponse,
-} from "../Types/GeneralTypes";
+import { DataResponse, StandardResponse } from "../Types/GeneralTypes";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { userModel } from "../Models/User";
@@ -14,6 +10,10 @@ import { adminModel } from "../Models/Admin";
 import { ROLE_STATUS, ROLES } from "../Types/Enums";
 import { sendEmail } from "../Utils/Utlis";
 import { emailOtpModel } from "../Models/emailOtp";
+import dotenv from "dotenv";
+
+// Ensure environment variables are loaded before accessing them
+dotenv.config();
 
 const JWT_SECRET = process.env["JWT_SECRET"]!;
 
@@ -30,15 +30,7 @@ const sendOtp = async (req: Request, res: Response) => {
     return res.status(401).json(response);
   }
 
-  const {
-    email,
-    fullName,
-    decodedToken,
-  }: {
-    decodedToken: decodedTokenPayload | undefined;
-    email: string;
-    fullName: string;
-  } = req.body;
+  const { email, fullName }: { email: string; fullName: string } = req.body;
 
   try {
     // Check for existing user
@@ -50,14 +42,6 @@ const sendOtp = async (req: Request, res: Response) => {
         success: false,
       };
 
-      return res.status(401).json(response);
-    }
-
-    if (!decodedToken) {
-      const response: StandardResponse = {
-        message: "User is not authenticated",
-        success: false,
-      };
       return res.status(401).json(response);
     }
 
@@ -102,24 +86,14 @@ const signup = async (req: Request, res: Response) => {
       role,
       avatar,
       otp,
-      decodedToken,
     }: {
-      decodedToken: decodedTokenPayload | undefined;
       email: string;
       fullName: string;
       password: string;
       role: ROLES;
       avatar: string;
-      otp: number;
+      otp: number | string;
     } = req.body;
-
-    if (!decodedToken) {
-      const response: StandardResponse = {
-        message: "User is not authenticated",
-        success: false,
-      };
-      return res.status(401).json(response);
-    }
 
     const existing = await userModel.findOne({ email });
 
@@ -129,6 +103,16 @@ const signup = async (req: Request, res: Response) => {
         success: false,
       };
 
+      return res.status(401).json(response);
+    }
+
+    // Normalize OTP to string and validate
+    const providedOtpStr = String(otp).trim();
+    if (!/^[0-9]{6}$/.test(providedOtpStr)) {
+      const response: StandardResponse = {
+        message: "Invalid OTP format",
+        success: false,
+      };
       return res.status(401).json(response);
     }
 
@@ -146,7 +130,8 @@ const signup = async (req: Request, res: Response) => {
 
       return res.status(401).json(response);
     }
-    if (getOtp.otp !== otp) {
+    const storedOtpStr = String(getOtp.otp);
+    if (storedOtpStr !== providedOtpStr) {
       const response: StandardResponse = {
         message: "Wrong otp",
         success: false,
@@ -168,7 +153,6 @@ const signup = async (req: Request, res: Response) => {
       email,
       password: hashed,
       profilePic: image || undefined,
-      status: ROLE_STATUS.INACTIVE,
     });
 
     if (!user) {
@@ -185,8 +169,10 @@ const signup = async (req: Request, res: Response) => {
       {
         id: (user._id as Types.ObjectId).toString(),
         email: user.email,
+        fullName: user.fullName,
         role: role,
         status: user.status,
+        profilePic: user.profilePic || undefined,
       },
       JWT_SECRET,
       {
@@ -226,20 +212,7 @@ const login = async (req: Request, res: Response) => {
   }
 
   try {
-    const {
-      email,
-      password,
-      decodedToken,
-    }: { email: string; password: string; decodedToken: decodedTokenPayload } =
-      req.body;
-
-    if (!decodedToken) {
-      const response: StandardResponse = {
-        message: "User is not authenticated",
-        success: false,
-      };
-      return res.status(401).json(response);
-    }
+    const { email, password }: { email: string; password: string } = req.body;
 
     let people;
 
@@ -290,8 +263,10 @@ const login = async (req: Request, res: Response) => {
       {
         id: (people._id as Types.ObjectId).toString(),
         email: people.email,
+        fullName: people.fullName,
         role: role,
         status: people.status,
+        profilePic: people.profilePic || undefined,
       },
       JWT_SECRET,
       {
