@@ -3,6 +3,8 @@ import { DataResponse, StandardResponse } from "../Types/GeneralTypes";
 import { venueModel } from "../Models/Venue";
 import { courtModel } from "../Models/Court";
 import { bookingModel } from "../Models/Booking";
+import { Types } from "mongoose";
+import { ICourt } from "../Types/ModelTypes";
 
 const getAllVenues = async (req: Request, res: Response) => {
   try {
@@ -152,67 +154,84 @@ const getAllBookedCourts = async (req: Request, res: Response) => {
   }
 };
 
-// const activeCourtTimings = async (req: Request, res: Response) => {
-//   try {
-//     const { vid } = req.body;
+const activeCourtTimings = async (req: Request, res: Response) => {
+  try {
+    const { vid, decodedToken } = req.body;
 
-//     const { decodedToken } = req.body;
+    if (!decodedToken) {
+      return res.status(401).json({
+        message: `User is unauthenticated`,
+        success: false,
+      });
+    }
 
-//     if (!decodedToken) {
-//       const response: StandardResponse = {
-//         message: `User is unauthenticated`,
-//         success: false,
-//       };
-//       return res.status(401).json(response);
-//     }
+    // Step 1: Get all booked courts with their date and times
+    const bookedSlots = await bookingModel.aggregate([
+      { $unwind: "$schedule" },
+      { $unwind: "$schedule.timing" },
+      { $unwind: "$schedule.timing.venue" },
+      {
+        $match: {
+          "schedule.timing.venue.vid": new Types.ObjectId(vid),
+        },
+      },
+      { $unwind: "$schedule.timing.venue.cid" },
+      {
+        $project: {
+          _id: 0,
+          date: "$schedule.date",
+          startTiming: "$schedule.timing.timeslot.startTiming",
+          endTiming: "$schedule.timing.timeslot.endTiming",
+          courtId: "$schedule.timing.venue.cid",
+        },
+      },
+    ]);
 
-//     const allBookedCourtsWithTiming = await bookingModel.aggregate([
-//       { $unwind: "$schedule" },
-//       { $unwind: "$schedule.timing" },
-//       { $unwind: "$schedule.timing.venue" },
-//       { $match: { "schedule.timing.venue.vid": vid } },
-//       { $unwind: "$schedule.timing.venue.cid" },
-//       {
-//         $project: {
-//           _id: 0,
-//           date: "$schedule.date",
-//           startTiming: "$schedule.timing.timeslot.startTiming",
-//           endTiming: "$schedule.timing.timeslot.endTiming",
-//           courtId: "$schedule.timing.venue.cid",
-//         },
-//       },
-//     ]);
+    // Step 2: Get all courts in the venue
+    const venue = await venueModel
+      .findById(vid)
+      .populate<{ courts: ICourt[] }>("courts") // assuming 'courts' is array in venue model
+      .lean();
 
-//     if (
-//       !allBookedCourtsWithTiming ||
-//       !Array.isArray(allBookedCourtsWithTiming) ||
-//       allBookedCourtsWithTiming.length === 0
-//     ) {
-//       const response: StandardResponse = {
-//         message: `Could not get court bookings`,
-//         success: false,
-//       };
+    if (!venue || !venue.courts) {
+      return res.status(404).json({
+        message: `Venue or courts not found`,
+        success: false,
+      });
+    }
 
-//       return res.status(401).json(response);
-//     }
+    const allCourtIds = venue.courts.map((c: any) => c._id.toString());
 
-//     const response: DataResponse = {
-//       message: `Got venue court bookings successfully`,
-//       success: true,
-//       data: allBookedCourtsWithTiming,
-//     };
+    // Step 3: Build a structure of active courts
+    const activeSlots: any[] = [];
 
-//     return res.status(201).json(response);
-//   } catch (err) {
-//     console.error(err);
+    // We loop over booked slots to find dates/timings where courts are still free
+    bookedSlots.forEach((slot) => {
+      const bookedCourtId = slot.courtId.toString();
+      const freeCourts = allCourtIds.filter((id) => id !== bookedCourtId);
 
-//     const response: StandardResponse = {
-//       message: `Error while fetching venue court bookings ${err}`,
-//       success: false,
-//     };
+      freeCourts.forEach((courtId) => {
+        activeSlots.push({
+          courtId,
+          date: slot.date,
+          startTiming: slot.startTiming,
+          endTiming: slot.endTiming,
+        });
+      });
+    });
 
-//     return res.status(500).json(response);
-//   }
-// };
+    return res.status(200).json({
+      message: `Active court slots fetched successfully`,
+      success: true,
+      data: activeSlots,
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({
+      message: `Error while fetching active courts: ${err}`,
+      success: false,
+    });
+  }
+};
 
-export { getAllVenues, getCourtById, getAllBookedCourts };
+export { getAllVenues, getCourtById, getAllBookedCourts, activeCourtTimings };
