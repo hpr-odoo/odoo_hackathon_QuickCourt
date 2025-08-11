@@ -7,6 +7,7 @@ import RoleBasedHomePage from "./pages/RoleBasedHomePage";
 import Layout from "./components/layout/Layout";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import VenuesListPage from "./pages/VenuesListPage";
+import ProfilePage from "./pages/ProfilePage";
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
             <Route path="/" element={<Layout />}>
               <Route index element={<RoleBasedHomePage />} />
               <Route path="venues" element={<VenuesListPage />} />
+              <Route path="profile" element={<ProfilePage />} />
               {/* Add more protected routes here as needed */}
             </Route>
           </Routes>
