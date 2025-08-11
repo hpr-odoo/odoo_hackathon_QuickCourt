@@ -1,16 +1,12 @@
 import { validationResult } from "express-validator";
-import {
-  DataResponse,
-  decodedTokenPayload,
-  StandardResponse,
-} from "../Types/GeneralTypes";
+import { DataResponse, StandardResponse } from "../Types/GeneralTypes";
 import { Request, Response } from "express";
-import { COMMON_ENUM, ROLE_STATUS, ROLES, VENUE_STATUS } from "../Types/Enums";
+import { COMMON_ENUM, ROLE_STATUS, VENUE_STATUS } from "../Types/Enums";
 import { userModel } from "../Models/User";
 import { ownerModel } from "../Models/Owner";
-import { feedbackModel } from "../Models/Feedback";
 import { reportModel } from "../Models/Report";
 import { venueModel } from "../Models/Venue";
+import { getVenueByIdUtil } from "../Utils/Utlis";
 
 const allUsers = async (req: Request, res: Response) => {
   try {
@@ -181,29 +177,21 @@ const allReports = async (req: Request, res: Response) => {
 
 const getVenueById = async (req: Request, res: Response) => {
   try {
-    const { vid } = req.body;
+    const { vid, decodedToken } = req.body;
 
-    const venue = await venueModel
-      .findById({ _id: vid }, undefined, {
-        [COMMON_ENUM.INCLUDE_PENDING]: true,
-        [COMMON_ENUM.INCLUDE_REJECTED]: true,
-      })
-      .lean();
-
-    if (!venue) {
+    if (!decodedToken) {
       const response: StandardResponse = {
-        message: `Could not get venue`,
+        message: `User is unauthenticated`,
         success: false,
       };
-
       return res.status(401).json(response);
     }
 
-    const response: DataResponse = {
-      message: `Got venue successfully`,
-      success: true,
-      data: venue,
-    };
+    const response = await getVenueByIdUtil(vid, decodedToken);
+
+    if (!response.success) {
+      return res.status(401).json(response);
+    }
 
     return res.status(201).json(response);
   } catch (err) {

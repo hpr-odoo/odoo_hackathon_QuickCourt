@@ -11,7 +11,7 @@ const courtSchema = new Schema<ICourtDocument>(
     },
     vid: {
       type: Schema.Types.ObjectId,
-      ref: "courtModel",
+      ref: "venueModel",
       required: true,
     },
     sport: {

@@ -5,6 +5,8 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import AuthRouter from "./Routes/AuthRoutes";
 import AdminRouter from "./Routes/AdminRoutes";
+import SportRouter from "./Routes/SportRoutes";
+import VenueRouter from "./Routes/VenueRoutes";
 import { isAccountActive } from "./Middlewares/AccountStatus";
 import { isAccountAdmin } from "./Middlewares/AdminMiddleware";
 
@@ -29,6 +31,8 @@ app.use(express.json());
 app.use(isAccountActive);
 app.use("/", AuthRouter);
 app.use("/admin", isAccountAdmin, AdminRouter);
+app.use("/sport", SportRouter);
+app.use("/venue", VenueRouter);
 
 (async function connectAndStart() {
   await mongoose

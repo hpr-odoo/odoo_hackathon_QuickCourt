@@ -1,6 +1,13 @@
 import { Types } from "mongoose";
 import nodemailer from "nodemailer";
 import { emailOtpModel } from "../Models/emailOtp";
+import { venueModel } from "../Models/Venue";
+import {
+  DataResponse,
+  decodedTokenPayload,
+  StandardResponse,
+} from "../Types/GeneralTypes";
+import { COMMON_ENUM, ROLES } from "../Types/Enums";
 
 export function validateObjectIds(arr: any[]) {
   if (!Array.isArray(arr)) return false;
@@ -123,3 +130,48 @@ export async function sendEmail(to: string, fullName: string) {
   // 3. Send email
   let info = await transporter.sendMail(mailOptions);
 }
+
+const getVenueByIdUtil = async (vid: string, decodedToken: decodedTokenPayload) => {
+  try {
+    let venue;
+
+    if (decodedToken.role === ROLES.ADMIN) {
+      venue = await venueModel
+        .findById({ _id: vid }, undefined, {
+          [COMMON_ENUM.INCLUDE_PENDING]: true,
+          [COMMON_ENUM.INCLUDE_REJECTED]: true,
+        })
+        .lean();
+    } else {
+      venue = await venueModel.findById({ _id: vid }).lean();
+    }
+
+    if (!venue) {
+      const response: StandardResponse = {
+        message: `Could not get venue`,
+        success: false,
+      };
+
+      return response;
+    }
+
+    const response: DataResponse = {
+      message: `Got venue successfully`,
+      success: true,
+      data: venue,
+    };
+
+    return response;
+  } catch (err) {
+    console.error(err);
+
+    const response: StandardResponse = {
+      message: `Error while fetching venue ${err}`,
+      success: false,
+    };
+
+    return response;
+  }
+};
+
+export { getVenueByIdUtil };
