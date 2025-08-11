@@ -1,93 +1,71 @@
 import { model, Model, Query, Schema } from "mongoose";
 import { IUserDocument } from "../Types/ModelTypes";
+import { HOOKS } from "../Types/Enums";
+import { userCheckForIncludes } from "../Utils/Checks";
 
 const userSchema = new Schema<IUserDocument>(
-	{
-		username: {
-			type: String,
-			required: true,
-		},
-		email: {
-			type: String,
-			required: true,
-			unique: true,
-		},
-		password: {
-			type: String,
-			required: true,
-		},
-		isAdmin: {
-			type: Boolean,
-			default: false,
-		},
-		isActive: {
-			type: Boolean,
-			default: true,
-		},
-		questionsAsked: {
-			type: [
-				{
-					type: Schema.Types.ObjectId,
-					ref: "questionModel",
-					required: true,
-				},
-			],
-			default: [],
-		},
-		answersGiven: {
-			type: [
-				{
-					type: Schema.Types.ObjectId,
-					ref: "answerModel",
-					required: true,
-				},
-			],
-			default: [],
-		},
-		commentsGiven: {
-			type: [
-				{
-					type: Schema.Types.ObjectId,
-					ref: "commentModel",
-					required: true,
-				},
-			],
-			default: [],
-		},
-		notificationList: {
-			type: [
-				{
-					text: { type: String, required: true },
-					read: { type: Boolean, default: false },
-				},
-			],
-		},
-		isReported: {
-			type: Boolean,
-			default: false,
-		},
-	},
-	{
-		timestamps: true,
-	},
+  {
+    fullName: {
+      type: String,
+      required: true,
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+    },
+    password: {
+      type: String,
+      required: true,
+    },
+    profilePic: {
+      type: String,
+      required: false,
+    },
+    bookingHistory: {
+      type: [
+        {
+          type: Schema.Types.ObjectId,
+          ref: "bookingModel",
+          required: true,
+        },
+      ],
+      default: [],
+    },
+    activeBookings: {
+      type: [
+        {
+          type: Schema.Types.ObjectId,
+          ref: "bookingModel",
+          required: true,
+        },
+      ],
+      default: [],
+    },
+  },
+  {
+    timestamps: true,
+  }
 );
 
-userSchema.pre(/^find/, function (this: Query<any, any>, next) {
-	const query = this.getQuery();
+HOOKS.forEach(function (hook) {
+  userSchema.pre(hook, { document: false, query: true }, userCheckForIncludes);
+});
 
-	const includeDeleted = query["includeDeleted"] === true;
+userSchema.pre("validate", function (next) {
+  if (this.profilePic) {
+    const sizeInBytes = this.profilePic.length; // Buffer length in bytes
+    const maxSize = 1 * 1024 * 1024; // 1MB in bytes
 
-	if (!includeDeleted) {
-		this.where({ isDeleted: false });
-	}
+    if (sizeInBytes > maxSize) {
+      return next(new Error("profilePic must be at atmost 1MB in size"));
+    }
+  }
 
-	delete query["includeDeleted"];
-	this.setQuery(query);
-
-	next();
+  next();
 });
 
 export const userModel: Model<IUserDocument> = model<IUserDocument>(
-	"userModel",
-	userSchema,
+  "userModel",
+  userSchema
 );
