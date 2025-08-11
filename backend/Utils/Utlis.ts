@@ -16,13 +16,13 @@ export async function sendEmail(to: string, fullName: string) {
       pass: process.env["MAIL_PASS"],
     },
   });
-  const num = Math.floor(Math.random() * 100000);
+  const num = Math.floor(100000 + Math.random() * 900000);
   // 2. Email options
   let mailOptions = {
     from: "Get your otp",
     to: to,
     subject: "OTP for signup",
-    text: `<!doctype html>
+    html: `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -93,7 +93,7 @@ export async function sendEmail(to: string, fullName: string) {
 <body>
   <div class="wrapper">
     <div class="header">
-      <img src="https://drive.google.com/file/d/18XBf-V-KUx-B9jk0we5wMlHAH5bPskCb/preview" alt="Quick Court Logo">
+      <img src="https://res.cloudinary.com/dfqbrvssx/image/upload/v1754932350/QUICK_COURT_svfhgd.png" alt="Quick Court Logo">
       <h1>Quick Court</h1>
     </div>
     <div class="content">
@@ -107,7 +107,7 @@ export async function sendEmail(to: string, fullName: string) {
       </p>
     </div>
     <div class="footer">
-      © {{CURRENT_YEAR}} Quick Court. All rights reserved.
+      © ${new Date().getFullYear()} Quick Court. All rights reserved.
     </div>
   </div>
 </body>

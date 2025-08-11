@@ -10,6 +10,10 @@ import { adminModel } from "../Models/Admin";
 import { ROLE_STATUS, ROLES } from "../Types/Enums";
 import { sendEmail } from "../Utils/Utlis";
 import { emailOtpModel } from "../Models/emailOtp";
+import dotenv from "dotenv";
+
+// Ensure environment variables are loaded before accessing them
+dotenv.config();
 
 const JWT_SECRET = process.env["JWT_SECRET"]!;
 
@@ -94,7 +98,7 @@ const signup = async (req: Request, res: Response) => {
       .sort({ createdAt: -1 })
       .exec();
 
-    if (getOtp !== otp) {
+    if (!getOtp || getOtp.otp !== parseInt(otp)) {
       const response: StandardResponse = {
         message: "Wrong otp",
         success: false,
@@ -133,6 +137,7 @@ const signup = async (req: Request, res: Response) => {
       {
         id: (user._id as Types.ObjectId).toString(),
         email: user.email,
+        fullName: user.fullName,
         role: role,
         status: user.status,
       },
@@ -225,6 +230,7 @@ const login = async (req: Request, res: Response) => {
       {
         id: (people._id as Types.ObjectId).toString(),
         email: people.email,
+        fullName: people.fullName,
         role: role,
         status: people.status,
       },

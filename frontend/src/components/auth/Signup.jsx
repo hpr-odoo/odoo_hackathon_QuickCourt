@@ -9,15 +9,18 @@ const Signup = ({ onSwitchToLogin, onSignupSuccess }) => {
     email: "",
     password: "",
     confirmPassword: "",
-    role: "Player",
+    role: "player", // Changed to match backend expected values
     avatar: null,
+    otp: "",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [avatarPreview, setAvatarPreview] = useState(null);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpLoading, setOtpLoading] = useState(false);
 
-  const { signup, loading } = useAuth();
+  const { signup, sendOtp, loading } = useAuth();
   const inputBase =
     "w-full h-10 md:h-11 px-3 border rounded-lg bg-white text-gray-900 placeholder-gray-400 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-500 focus:border-gray-500";
 
@@ -80,48 +83,133 @@ const Signup = ({ onSwitchToLogin, onSignupSuccess }) => {
 
   const validateForm = () => {
     const newErrors = {};
+
+    // Validate full name (backend requires min 3 characters)
     if (!formData.fullName.trim()) {
       newErrors.fullName = "Full name is required";
-    } else if (formData.fullName.trim().length < 2) {
-      newErrors.fullName = "Full name must be at least 2 characters";
+    } else if (formData.fullName.trim().length < 3) {
+      newErrors.fullName = "Full name must be at least 3 characters";
     }
+
+    // Validate email
     if (!formData.email) {
       newErrors.email = "Email is required";
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
       newErrors.email = "Email is invalid";
     }
+
+    // Validate password (matching backend regex pattern)
     if (!formData.password) {
       newErrors.password = "Password is required";
     } else if (formData.password.length < 8) {
       newErrors.password = "Password must be at least 8 characters";
     } else if (formData.password.length > 20) {
       newErrors.password = "Password must be no more than 20 characters";
-    } else if (!/[@#$%^&*(),.?":{}|<>]/.test(formData.password)) {
+    } else if (
+      !/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};:'"\\|,.<>/?])/.test(
+        formData.password
+      )
+    ) {
       newErrors.password =
-        "Password must contain at least one special character (@, #, $, %, etc.)";
+        "Password must include uppercase, lowercase, number, and special character";
     }
+
+    // Validate confirm password
     if (!formData.confirmPassword) {
       newErrors.confirmPassword = "Please confirm your password";
-    } else if (formData.confirmPassword !== formData.password) {
+    } else if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = "Passwords do not match";
     }
+
+    // Validate OTP if required
+    if (otpSent && (!formData.otp || formData.otp.length !== 6)) {
+      newErrors.otp = "Please enter the 6-digit OTP";
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
+  const handleSendOtp = async () => {
+    // Validate required fields for OTP
+    const requiredFields = ["fullName", "email", "password", "confirmPassword"];
+    const newErrors = {};
+
+    requiredFields.forEach((field) => {
+      if (
+        field === "fullName" &&
+        (!formData.fullName.trim() || formData.fullName.trim().length < 3)
+      ) {
+        newErrors.fullName = "Full name must be at least 3 characters";
+      } else if (
+        field === "email" &&
+        (!formData.email || !/\S+@\S+\.\S+/.test(formData.email))
+      ) {
+        newErrors.email = "Valid email is required";
+      } else if (
+        field === "password" &&
+        (!formData.password ||
+          formData.password.length < 8 ||
+          formData.password.length > 20 ||
+          !/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};:'"\\|,.<>/?])/.test(
+            formData.password
+          ))
+      ) {
+        newErrors.password =
+          "Password must be 8-20 chars with uppercase, lowercase, number, and special character";
+      } else if (
+        field === "confirmPassword" &&
+        formData.password !== formData.confirmPassword
+      ) {
+        newErrors.confirmPassword = "Passwords do not match";
+      }
+    });
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    setOtpLoading(true);
+    try {
+      const result = await sendOtp(
+        formData.email.trim(),
+        formData.fullName.trim()
+      );
+      if (result.success) {
+        setOtpSent(true);
+        setErrors({});
+      }
+    } catch (error) {
+      console.error("OTP sending failed:", error);
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!otpSent) {
+      await handleSendOtp();
+      return;
+    }
+
     if (!validateForm()) return;
+
     try {
-      await signup({
+      const result = await signup({
         fullName: formData.fullName.trim(),
         email: formData.email.trim(),
         password: formData.password,
         role: formData.role,
-        avatar: avatarPreview || null,
+        avatar: formData.avatar,
+        otp: formData.otp,
       });
-      console.log(avatarPreview);
-      if (onSignupSuccess) onSignupSuccess();
+
+      if (result.success && onSignupSuccess) {
+        onSignupSuccess();
+      }
     } catch (err) {
       setErrors((prev) => ({
         ...prev,
@@ -287,8 +375,8 @@ const Signup = ({ onSwitchToLogin, onSignupSuccess }) => {
                 onChange={handleChange}
                 className={`${inputBase} bg-white`}
               >
-                <option value="Player">Player</option>
-                <option value="Facility Owner">Facility Owner</option>
+                <option value="player">Player</option>
+                <option value="facility_owner">Facility Owner</option>
               </select>
             </div>
 
@@ -417,15 +505,51 @@ const Signup = ({ onSwitchToLogin, onSignupSuccess }) => {
                 </p>
               )}
             </div>
+
+            {/* OTP Input - Only show after OTP is sent */}
+            {otpSent && (
+              <div className="col-span-2">
+                <label
+                  htmlFor="otp"
+                  className="block text-sm font-medium text-gray-700 mb-1.5"
+                >
+                  Enter OTP
+                </label>
+                <input
+                  type="text"
+                  id="otp"
+                  name="otp"
+                  value={formData.otp}
+                  onChange={handleChange}
+                  maxLength={6}
+                  className={`${inputBase} ${
+                    errors.otp ? "border-red-300" : "border-gray-300"
+                  }`}
+                  placeholder="123456"
+                />
+                {errors.otp && (
+                  <p className="mt-1 text-sm text-red-600">{errors.otp}</p>
+                )}
+                <p className="mt-1 text-xs text-gray-500">
+                  We've sent a 6-digit code to your email address.
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="pt-1.5">
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || otpLoading}
               className="w-full h-11 rounded-lg bg-gray-900 hover:bg-gray-800 text-white font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-1 disabled:opacity-60 disabled:cursor-not-allowed transition"
             >
-              {loading ? "Creating Account..." : "Sign Up"}
+              {loading
+                ? "Creating Account..."
+                : otpLoading
+                ? "Sending OTP..."
+                : otpSent
+                ? "Create Account"
+                : "Send OTP"}
             </button>
           </div>
 
