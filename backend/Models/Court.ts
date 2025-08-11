@@ -86,7 +86,7 @@ courtSchema.pre("validate", function (next) {
   next();
 });
 
-export const venueModel: Model<ICourtDocument> = model<ICourtDocument>(
+export const courtModel: Model<ICourtDocument> = model<ICourtDocument>(
   "courtModel",
   courtSchema
 );

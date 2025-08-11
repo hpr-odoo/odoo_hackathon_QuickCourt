@@ -13,4 +13,12 @@ const validateEmailAndValue = [
     .withMessage("Value must be 0 or 1"),
 ];
 
-module.exports = validateEmailAndValue;
+const validateValue = [
+  body("value")
+    .notEmpty()
+    .withMessage("Value is required")
+    .isIn([0, 1, 2])
+    .withMessage("Value must be 0 or 1 or 2"),
+];
+
+export { validateEmailAndValue, validateValue };
