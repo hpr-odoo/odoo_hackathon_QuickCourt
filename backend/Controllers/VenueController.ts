@@ -48,6 +48,16 @@ const getCourtById = async (req: Request, res: Response) => {
   try {
     const { vid, cid } = req.body;
 
+    const { decodedToken } = req.body;
+
+    if (!decodedToken) {
+      const response: StandardResponse = {
+        message: `User is unauthenticated`,
+        success: false,
+      };
+      return res.status(401).json(response);
+    }
+
     const court = await courtModel.findById({ _id: cid, vid }).lean();
 
     if (!court) {
