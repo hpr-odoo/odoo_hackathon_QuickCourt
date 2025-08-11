@@ -4,9 +4,7 @@ import mongoose from "mongoose";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import AuthRouter from "./Routes/AuthRoutes";
-// import AnswerRouter from "./Routes/AnswerRoutes";
-// MAke this better or use this
-// import { isAccountActive } from "./Middlewares/AccountStatus";
+import { isAccountActive } from "./Middlewares/AccountStatus";
 
 dotenv.config();
 const app = express();
@@ -27,9 +25,8 @@ app.use(
 app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+app.use(isAccountActive);
 app.use("/", AuthRouter);
-// app.use("/answer", AnswerRouter);
-// app.use(isAccountActive);
 
 (async function connectAndStart() {
   await mongoose

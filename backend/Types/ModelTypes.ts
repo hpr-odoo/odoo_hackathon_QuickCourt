@@ -206,7 +206,17 @@ export interface IFeedback {
   review: string;
 }
 
-export interface IBookingDocument extends IBooking, Document {
+export interface IFeedbackDocument extends IFeedback, Document {
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IReport {
+  email: string;
+  reportedBy: { email: string; comment: string }[];
+}
+
+export interface IReportDocument extends IReport, Document {
   createdAt: Date;
   updatedAt: Date;
 }
