@@ -11,14 +11,13 @@ const app = express();
 const PORT = process.env["PORT"]!;
 const MONGO_URI = process.env["MONGO_URI"]!;
 
-// CORS configuration to allow frontend requests
 app.use(
   cors({
     origin: ["http://localhost:5173", "http://localhost:5173/"],
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
-    optionsSuccessStatus: 200, // some legacy browsers (IE11, various SmartTVs) choke on 204
+    optionsSuccessStatus: 200,
   })
 );
 

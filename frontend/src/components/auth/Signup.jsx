@@ -17,10 +17,9 @@ const Signup = ({ onSwitchToLogin, onSignupSuccess }) => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [avatarPreview, setAvatarPreview] = useState(null);
-  const [otpSent, setOtpSent] = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
 
-  const { signup, sendOtp, loading } = useAuth();
+  const { sendOtp, loading } = useAuth();
   const inputBase =
     "w-full h-10 md:h-11 px-3 border rounded-lg bg-white text-gray-900 placeholder-gray-400 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-500 focus:border-gray-500";
 
@@ -121,11 +120,6 @@ const Signup = ({ onSwitchToLogin, onSignupSuccess }) => {
       newErrors.confirmPassword = "Passwords do not match";
     }
 
-    // Validate OTP if required
-    if (otpSent && (!formData.otp || formData.otp.length !== 6)) {
-      newErrors.otp = "Please enter the 6-digit OTP";
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -177,8 +171,19 @@ const Signup = ({ onSwitchToLogin, onSignupSuccess }) => {
         formData.fullName.trim()
       );
       if (result.success) {
-        setOtpSent(true);
+        // Store temp signup data for OTP verification step
+        const temp = {
+          fullName: formData.fullName.trim(),
+          email: formData.email.trim(),
+          password: formData.password,
+          role: formData.role,
+          avatar: avatarPreview || undefined, // data URL if present
+        };
+        localStorage.setItem("quickcourt_signup_temp", JSON.stringify(temp));
+
         setErrors({});
+        // Navigate to OTP screen
+        onSignupSuccess && onSignupSuccess();
       }
     } catch (error) {
       console.error("OTP sending failed:", error);
@@ -189,33 +194,9 @@ const Signup = ({ onSwitchToLogin, onSignupSuccess }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!otpSent) {
-      await handleSendOtp();
-      return;
-    }
-
+    // For this flow, simply send OTP and navigate to OTP screen
     if (!validateForm()) return;
-
-    try {
-      const result = await signup({
-        fullName: formData.fullName.trim(),
-        email: formData.email.trim(),
-        password: formData.password,
-        role: formData.role,
-        avatar: formData.avatar,
-        otp: formData.otp,
-      });
-
-      if (result.success && onSignupSuccess) {
-        onSignupSuccess();
-      }
-    } catch (err) {
-      setErrors((prev) => ({
-        ...prev,
-        general: err?.message || "Failed to create account. Please try again.",
-      }));
-    }
+    await handleSendOtp();
   };
 
   return (
@@ -506,35 +487,7 @@ const Signup = ({ onSwitchToLogin, onSignupSuccess }) => {
               )}
             </div>
 
-            {/* OTP Input - Only show after OTP is sent */}
-            {otpSent && (
-              <div className="col-span-2">
-                <label
-                  htmlFor="otp"
-                  className="block text-sm font-medium text-gray-700 mb-1.5"
-                >
-                  Enter OTP
-                </label>
-                <input
-                  type="text"
-                  id="otp"
-                  name="otp"
-                  value={formData.otp}
-                  onChange={handleChange}
-                  maxLength={6}
-                  className={`${inputBase} ${
-                    errors.otp ? "border-red-300" : "border-gray-300"
-                  }`}
-                  placeholder="123456"
-                />
-                {errors.otp && (
-                  <p className="mt-1 text-sm text-red-600">{errors.otp}</p>
-                )}
-                <p className="mt-1 text-xs text-gray-500">
-                  We've sent a 6-digit code to your email address.
-                </p>
-              </div>
-            )}
+            {/* OTP input removed - OTP handled in OTPVerification component */}
           </div>
 
           <div className="pt-1.5">
@@ -543,13 +496,7 @@ const Signup = ({ onSwitchToLogin, onSignupSuccess }) => {
               disabled={loading || otpLoading}
               className="w-full h-11 rounded-lg bg-gray-900 hover:bg-gray-800 text-white font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-1 disabled:opacity-60 disabled:cursor-not-allowed transition"
             >
-              {loading
-                ? "Creating Account..."
-                : otpLoading
-                ? "Sending OTP..."
-                : otpSent
-                ? "Create Account"
-                : "Send OTP"}
+              {loading || otpLoading ? "Sending OTP..." : "Send OTP"}
             </button>
           </div>
 

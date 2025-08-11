@@ -1,5 +1,4 @@
-import { body, param, query, check } from "express-validator";
-import { Types } from "mongoose";
+import { body } from "express-validator";
 
 // Password strength regex: min 5 - 10 chars, at least one uppercase, one lowercase, one digit, one special char
 const passwordPattern =
@@ -38,7 +37,8 @@ const signupValidation = [
     .isNumeric()
     .withMessage("OTP must be numeric")
     .isLength({ min: 6, max: 6 })
-    .withMessage("OTP must be 6 digits"),
+    .withMessage("OTP must be 6 digits")
+    .toInt(),
 ];
 
 // Validation & sanitization chains for login

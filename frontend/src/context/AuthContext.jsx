@@ -240,14 +240,97 @@ export const AuthProvider = ({ children }) => {
     toast.success("Logged out successfully!");
   };
 
-  // Legacy methods for OTP verification (now handled in signup)
-  const verifyOTP = async () => {
-    // This is now handled in the signup flow
-    return { success: true };
+  // Verify OTP in a dedicated step and complete signup with backend
+  const verifyOTP = async (otpString) => {
+    try {
+      setLoading(true);
+
+      // Retrieve temp signup data saved during Send OTP
+      const temp = JSON.parse(
+        localStorage.getItem("quickcourt_signup_temp") || "{}"
+      );
+
+      if (!temp.email || !temp.fullName || !temp.password || !temp.role) {
+        return {
+          success: false,
+          error: "Missing signup details. Please restart signup.",
+        };
+      }
+
+      // Map role to backend format
+      const roleMapping = {
+        player: "USER",
+        facility_owner: "OWNER",
+      };
+
+      const signupData = {
+        fullName: temp.fullName,
+        email: temp.email,
+        password: temp.password,
+        role: roleMapping[temp.role] || "USER",
+        otp: otpString,
+        // avatar already a base64 dataURL string if provided
+        avatar: temp.avatar || undefined,
+      };
+
+      const response = await fetch(`${API_BASE_URL}/signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(signupData),
+      });
+
+      const data = await response.json();
+
+      if (data.success && data.data) {
+        const token = data.data;
+        const payload = decodeJWT(token);
+
+        if (payload) {
+          const newUserData = {
+            id: payload.id,
+            email: payload.email,
+            role: payload.role.toLowerCase(),
+            status: payload.status,
+            fullName: payload.fullName || temp.fullName,
+            token: token,
+          };
+
+          setUser(newUserData);
+          setIsAuthenticated(true);
+          setToken(token);
+          localStorage.removeItem("quickcourt_signup_temp");
+
+          toast.success("Account verified successfully!");
+          return { success: true };
+        } else {
+          toast.error("Invalid token received");
+          return { success: false, error: "Invalid token" };
+        }
+      } else {
+        toast.error(data.message || "OTP verification failed");
+        return { success: false, error: data.message };
+      }
+    } catch (error) {
+      console.error("OTP verification error:", error);
+      toast.error("OTP verification failed. Please try again.");
+      return { success: false, error: error.message };
+    } finally {
+      setLoading(false);
+    }
   };
 
   const resendOTP = async (email, fullName) => {
-    return await sendOtp(email, fullName);
+    // Fallback to temp signup data if params not provided
+    const temp = JSON.parse(
+      localStorage.getItem("quickcourt_signup_temp") || "{}"
+    );
+    const _email = email || temp.email;
+    const _fullName = fullName || temp.fullName;
+    if (!_email || !_fullName) {
+      toast.error("Missing email/full name to resend OTP.");
+      return { success: false, error: "Missing details" };
+    }
+    return await sendOtp(_email, _fullName);
   };
 
   const value = {

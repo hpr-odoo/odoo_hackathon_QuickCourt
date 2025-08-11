@@ -5,11 +5,11 @@ import { useAuth } from "../../context/AuthContext";
 const OTPVerification = ({ email, onVerificationSuccess, onBack }) => {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [errors, setErrors] = useState({});
-  const [countdown, setCountdown] = useState(60);
-  const [canResend, setCanResend] = useState(false);
+  // const [countdown, setCountdown] = useState(60);
+  // const [canResend, setCanResend] = useState(false);
   const inputRefs = useRef([]);
 
-  const { verifyOTP, resendOTP, loading } = useAuth();
+  const { verifyOTP, loading } = useAuth();
 
   useEffect(() => {
     // Focus first input on mount
@@ -18,14 +18,14 @@ const OTPVerification = ({ email, onVerificationSuccess, onBack }) => {
     }
   }, []);
 
-  useEffect(() => {
-    if (countdown > 0) {
-      const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
-      return () => clearTimeout(timer);
-    } else {
-      setCanResend(true);
-    }
-  }, [countdown]);
+  // useEffect(() => {
+  //   if (countdown > 0) {
+  //     const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+  //     return () => clearTimeout(timer);
+  //   } else {
+  //     setCanResend(true);
+  //   }
+  // }, [countdown]);
 
   const handleChange = (index, value) => {
     if (!/^\d*$/.test(value)) return; // Only allow digits
@@ -82,17 +82,17 @@ const OTPVerification = ({ email, onVerificationSuccess, onBack }) => {
     }
   };
 
-  const handleResendOTP = async () => {
-    if (!canResend) return;
+  // const handleResendOTP = async () => {
+  //   if (!canResend) return;
 
-    const result = await resendOTP();
-    if (result.success) {
-      setCountdown(60);
-      setCanResend(false);
-      setOtp(["", "", "", "", "", ""]);
-      inputRefs.current[0]?.focus();
-    }
-  };
+  //   const result = await resendOTP();
+  //   if (result.success) {
+  //     setCountdown(60);
+  //     setCanResend(false);
+  //     setOtp(["", "", "", "", "", ""]);
+  //     inputRefs.current[0]?.focus();
+  //   }
+  // };
 
   return (
     <div className="w-full max-w-sm mx-auto">
@@ -145,20 +145,6 @@ const OTPVerification = ({ email, onVerificationSuccess, onBack }) => {
         </button>
 
         <div className="text-center space-y-3">
-          <p className="text-sm text-gray-600">Didn't receive the code?</p>
-
-          {canResend ? (
-            <button
-              type="button"
-              onClick={handleResendOTP}
-              className="text-sm text-blue-600 hover:text-blue-700 font-medium"
-            >
-              Resend OTP
-            </button>
-          ) : (
-            <p className="text-sm text-gray-500">Resend OTP in {countdown}s</p>
-          )}
-
           <div>
             <button
               type="button"
