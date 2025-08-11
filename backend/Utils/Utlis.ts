@@ -7,13 +7,13 @@ export function validateObjectIds(arr: any[]) {
   return arr.every((item) => Types.ObjectId.isValid(item));
 }
 
-export async function sendEmail(to: string,fullName:string) {
+export async function sendEmail(to: string, fullName: string) {
   // 1. Create transporter using Gmail SMTP
   let transporter = nodemailer.createTransport({
     service: "gmail",
     auth: {
-      user: "amaan.shaikh.dev@gmail.com", // your Gmail address
-      pass: "", // your Gmail app password or OAuth2 token
+      user: process.env["MAIL_USER"],
+      pass: process.env["MAIL_PASS"],
     },
   });
   const num = Math.floor(Math.random() * 100000);
