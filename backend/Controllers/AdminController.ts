@@ -1,13 +1,12 @@
 import { validationResult } from "express-validator";
-import {
-  DataResponse,
-  decodedTokenPayload,
-  StandardResponse,
-} from "../Types/GeneralTypes";
+import { DataResponse, StandardResponse } from "../Types/GeneralTypes";
 import { Request, Response } from "express";
-import { COMMON_ENUM, ROLE_STATUS, ROLES } from "../Types/Enums";
+import { COMMON_ENUM, ROLE_STATUS, VENUE_STATUS } from "../Types/Enums";
 import { userModel } from "../Models/User";
 import { ownerModel } from "../Models/Owner";
+import { reportModel } from "../Models/Report";
+import { venueModel } from "../Models/Venue";
+import { getVenueByIdUtil } from "../Utils/Utlis";
 
 const allUsers = async (req: Request, res: Response) => {
   try {
@@ -106,7 +105,10 @@ const changeStatus = async (req: Request, res: Response) => {
 
     const status = value == 1 ? ROLE_STATUS.ACTIVE : ROLE_STATUS.INACTIVE;
 
-    const user = await userModel.findOneAndUpdate({ email }, { status: status });
+    const user = await userModel.findOneAndUpdate(
+      { email },
+      { status: status }
+    );
 
     let owner;
 
@@ -141,4 +143,134 @@ const changeStatus = async (req: Request, res: Response) => {
   }
 };
 
-export { allUsers, allOwners, changeStatus };
+const allReports = async (req: Request, res: Response) => {
+  try {
+    const allReports = await reportModel.find().lean();
+
+    if (!allReports) {
+      const response: StandardResponse = {
+        message: `Could not get all reports`,
+        success: false,
+      };
+
+      return res.status(401).json(response);
+    }
+
+    const response: DataResponse = {
+      message: `Got all reports successfully`,
+      success: true,
+      data: allReports,
+    };
+
+    return res.status(201).json(response);
+  } catch (err) {
+    console.error(err);
+
+    const response: StandardResponse = {
+      message: `Error while fetching reports ${err}`,
+      success: false,
+    };
+
+    return res.status(500).json(response);
+  }
+};
+
+const getVenueById = async (req: Request, res: Response) => {
+  try {
+    const { vid, decodedToken } = req.body;
+
+    if (!decodedToken) {
+      const response: StandardResponse = {
+        message: `User is unauthenticated`,
+        success: false,
+      };
+      return res.status(401).json(response);
+    }
+
+    const response = await getVenueByIdUtil(vid, decodedToken);
+
+    if (!response.success) {
+      return res.status(401).json(response);
+    }
+
+    return res.status(201).json(response);
+  } catch (err) {
+    console.error(err);
+
+    const response: StandardResponse = {
+      message: `Error while fetching venue ${err}`,
+      success: false,
+    };
+
+    return res.status(500).json(response);
+  }
+};
+
+const changeVenueStatus = async (req: Request, res: Response) => {
+  try {
+    const { vid, value } = req.body;
+
+    const errors = validationResult(req);
+
+    if (!errors.isEmpty()) {
+      const response: StandardResponse = {
+        message: `${errors.array()}`,
+        success: false,
+      };
+
+      return res.status(401).json(response);
+    }
+
+    const status =
+      value == 0
+        ? VENUE_STATUS.REJECTED
+        : value == 1
+        ? VENUE_STATUS.ACCEPTED
+        : VENUE_STATUS.PENDING;
+
+    const venue = await venueModel
+      .findByIdAndUpdate(
+        { _id: vid },
+        { venueStatus: status },
+        {
+          [COMMON_ENUM.INCLUDE_PENDING]: true,
+          [COMMON_ENUM.INCLUDE_REJECTED]: true,
+        }
+      )
+      .lean();
+
+    if (!venue) {
+      const response: StandardResponse = {
+        message: `Could not change status of venue`,
+        success: false,
+      };
+
+      return res.status(401).json(response);
+    }
+
+    const response: StandardResponse = {
+      message: `Changed venue status successfully`,
+      success: true,
+    };
+
+    return res.status(201).json(response);
+  } catch (err) {
+    console.error(err);
+
+    const response: StandardResponse = {
+      message: `Error while changing venue status ${err}`,
+      success: false,
+    };
+
+    return res.status(500).json(response);
+  }
+};
+
+export {
+  allUsers,
+  allOwners,
+  changeStatus,
+  allReports,
+  getVenueById,
+  changeVenueStatus,
+};

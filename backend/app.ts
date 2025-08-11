@@ -5,7 +5,9 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import AuthRouter from "./Routes/AuthRoutes";
 import AdminRouter from "./Routes/AdminRoutes";
-import UserRouter from "./Routes/UserRoutes";
+import SportRouter from "./Routes/SportRoutes";
+import VenueRouter from "./Routes/VenueRoutes";
+import BookingRouter from "./Routes/BookingRoutes";
 import { isAccountActive } from "./Middlewares/AccountStatus";
 import { isAccountAdmin } from "./Middlewares/AdminMiddleware";
 
@@ -30,7 +32,9 @@ app.use(express.json({ limit: "10mb" }));
 app.use(isAccountActive);
 app.use("/", AuthRouter);
 app.use("/admin", isAccountAdmin, AdminRouter);
-app.use("/user", UserRouter);
+app.use("/sport", SportRouter);
+app.use("/venue", VenueRouter);
+app.use("/book", BookingRouter);
 
 (async function connectAndStart() {
   await mongoose

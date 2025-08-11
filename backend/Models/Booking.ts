@@ -53,6 +53,7 @@ const bookingSchema = new Schema<IBookingDocument>(
     bookingStatus: {
       type: String,
       enum: Object.values(BOOKING_STATUS),
+      default: BOOKING_STATUS.CONFIRMED,
       required: true,
     },
   },
