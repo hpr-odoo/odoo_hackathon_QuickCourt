@@ -55,7 +55,7 @@ adminSchema.pre("validate", function (next) {
   next();
 });
 
-export const userModel: Model<IAdminDocument> = model<IAdminDocument>(
+export const adminModel: Model<IAdminDocument> = model<IAdminDocument>(
   "adminModel",
   adminSchema
 );

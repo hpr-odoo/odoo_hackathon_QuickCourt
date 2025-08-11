@@ -4,11 +4,17 @@ import { Types } from "mongoose";
 import { DataResponse, StandardResponse } from "../Types/GeneralTypes";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import { userModel } from "../Models/User";
+import { ownerModel } from "../Models/Owner";
+import { adminModel } from "../Models/Admin";
+import { ROLE_STATUS, ROLES } from "../Types/Enums";
+import { sendEmail } from "../Utils/Utlis";
+import { emailOtpModel } from "../Models/emailOtp";
 
 const JWT_SECRET = process.env["JWT_SECRET"]!;
 
 // Signup
-const signup = async (req: Request, res: Response) => {
+const sendOtp = async (req: Request, res: Response) => {
   const errors = validationResult(req);
 
   if (!errors.isEmpty()) {
@@ -20,7 +26,7 @@ const signup = async (req: Request, res: Response) => {
     return res.status(401).json(response);
   }
 
-  const { username, email, password } = req.body;
+  const { email, fullName } = req.body;
 
   try {
     // Check for existing user
@@ -35,18 +41,100 @@ const signup = async (req: Request, res: Response) => {
       return res.status(401).json(response);
     }
 
+    //Send otp
+    await sendEmail(email, fullName);
+
+    const response: StandardResponse = {
+      message: `OTP sent successfully`,
+      success: true,
+    };
+
+    return res.status(201).json(response);
+  } catch (err) {
+    console.error(err);
+
+    const response: StandardResponse = {
+      message: `Server error`,
+      success: false,
+    };
+
+    return res.status(500).json(response);
+  }
+};
+
+const signup = async (req: Request, res: Response) => {
+  try {
+    const errors = validationResult(req);
+
+    if (!errors.isEmpty()) {
+      const response: StandardResponse = {
+        message: `${errors.array()}`,
+        success: false,
+      };
+
+      return res.status(401).json(response);
+    }
+
+    const { fullName, email, password, role, avatar, otp } = req.body;
+
+    const existing = await userModel.findOne({ email });
+
+    if (existing) {
+      const response: StandardResponse = {
+        message: "Email already exists",
+        success: false,
+      };
+
+      return res.status(401).json(response);
+    }
+
+    //Check if otp is correct
+    const getOtp = await emailOtpModel
+      .findOne({ email })
+      .sort({ createdAt: -1 })
+      .exec();
+
+    if (getOtp !== otp) {
+      const response: StandardResponse = {
+        message: "Wrong otp",
+        success: false,
+      };
+
+      return res.status(401).json(response);
+    }
+
     // Hash password
     const salt = await bcrypt.genSalt(10);
     const hashed = await bcrypt.hash(password, salt);
+    let image;
+    if (avatar) image = avatar.split(",")[1];
 
-    // Create user
-    const user = await userModel.create({ username, email, password: hashed });
+    const model = (role === ROLES.USER ? userModel : ownerModel) as any;
+
+    const user = await model.create({
+      fullName,
+      email,
+      password: hashed,
+      profilePic: image || undefined,
+      status: ROLE_STATUS.INACTIVE,
+    });
+
+    if (!user) {
+      const response: StandardResponse = {
+        message: "Could not create user",
+        success: false,
+      };
+
+      return res.status(401).json(response);
+    }
 
     // Generate JWT
     const token = jwt.sign(
       {
-        userId: (user._id as Types.ObjectId).toString(),
+        id: (user._id as Types.ObjectId).toString(),
         email: user.email,
+        role: role,
+        status: user.status,
       },
       JWT_SECRET,
       {
@@ -55,7 +143,7 @@ const signup = async (req: Request, res: Response) => {
     );
 
     const response: DataResponse = {
-      message: `User created successfully`,
+      message: `Signup successfull`,
       success: true,
       data: token,
     };
@@ -63,7 +151,6 @@ const signup = async (req: Request, res: Response) => {
     return res.status(201).json(response);
   } catch (err) {
     console.error(err);
-
     const response: StandardResponse = {
       message: `Server error`,
       success: false,
@@ -86,14 +173,23 @@ const login = async (req: Request, res: Response) => {
     return res.status(401).json(response);
   }
 
-  const { email, password } = req.body;
-
   try {
-    const user = await userModel.findOne({ email });
+    const { email, password } = req.body;
 
-    if (!user) {
+    let people;
+
+    people = await userModel.findOne({ email });
+
+    if (!people) {
+      people = await ownerModel.findOne({ email });
+    }
+    if (!people) {
+      people = await adminModel.findOne({ email });
+    }
+
+    if (!people) {
       const response: StandardResponse = {
-        message: `Invalid credentails`,
+        message: `User not found`,
         success: false,
       };
 
@@ -101,7 +197,7 @@ const login = async (req: Request, res: Response) => {
     }
 
     // Compare passwords
-    const match = await bcrypt.compare(password, user.password);
+    const match = await bcrypt.compare(password, people.password);
 
     if (!match) {
       const response: StandardResponse = {
@@ -112,13 +208,25 @@ const login = async (req: Request, res: Response) => {
       return res.status(401).json(response);
     }
 
+    const modelname = (people.constructor as any).modelName;
+
+    let role;
+
+    if (modelname == "userModel") {
+      role = ROLES.USER;
+    } else if (modelname == "adminModel") {
+      role = ROLES.ADMIN;
+    } else {
+      role = ROLES.OWNER;
+    }
+
     // Generate JWT
     const token = jwt.sign(
       {
-        userId: (user._id as Types.ObjectId).toString(),
-        email: user.email,
-        isAdmin: user.isAdmin,
-        isActive: user.isActive,
+        id: (people._id as Types.ObjectId).toString(),
+        email: people.email,
+        role: role,
+        status: people.status,
       },
       JWT_SECRET,
       {
@@ -143,4 +251,4 @@ const login = async (req: Request, res: Response) => {
   }
 };
 
-export { signup, login };
+export { signup, login, sendOtp };

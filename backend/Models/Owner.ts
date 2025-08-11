@@ -4,6 +4,8 @@ import { HOOKS, ROLE_STATUS } from "../Types/Enums";
 import { validateObjectIds } from "../Utils/Utlis";
 import { ownerCheckForIncludes } from "../Utils/Checks";
 
+// TODO: Use inheritance for fullName,email,password,profilePic
+
 const ownerSchema = new Schema<IOwnerDocument>(
   {
     fullName: {

@@ -1,6 +1,6 @@
-import { model, Model, Query, Schema } from "mongoose";
+import { model, Model, Schema } from "mongoose";
 import { IUserDocument } from "../Types/ModelTypes";
-import { HOOKS } from "../Types/Enums";
+import { HOOKS, ROLE_STATUS } from "../Types/Enums";
 import { userCheckForIncludes } from "../Utils/Checks";
 
 const userSchema = new Schema<IUserDocument>(
@@ -41,6 +41,12 @@ const userSchema = new Schema<IUserDocument>(
         },
       ],
       default: [],
+    },
+    status: {
+      type: String,
+      required: true,
+      default: ROLE_STATUS.ACTIVE,
+      enum: Object.values(ROLE_STATUS),
     },
   },
   {

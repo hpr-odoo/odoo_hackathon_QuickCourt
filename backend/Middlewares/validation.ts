@@ -1,45 +1,73 @@
-import { body, param, query,check } from "express-validator";
+import { body, param, query, check } from "express-validator";
 import { Types } from "mongoose";
 
 // Password strength regex: min 5 - 10 chars, at least one uppercase, one lowercase, one digit, one special char
 const passwordPattern =
-	/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};:'"\\|,.<>/?]).{8,20}$/;
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};:'"\\|,.<>/?]).{8,20}$/;
 
 // Validation & sanitization chains for signup
 const signupValidation = [
-	body("username")
-		.trim()
-		.notEmpty()
-		.withMessage("Username is required")
-		.isLength({ min: 3 })
-		.withMessage("Username must be at least 3 characters")
-		.escape(),
-	body("email")
-		.trim()
-		.notEmpty()
-		.withMessage("Email is required")
-		.isEmail()
-		.withMessage("Invalid email format")
-		.normalizeEmail(),
-	body("password")
-		.notEmpty()
-		.withMessage("Password is required")
-		.matches(passwordPattern)
-		.withMessage(
-			"Password must be 8 - 20 chars, include uppercase, lowercase, number, special char",
-		),
+  body("fullName")
+    .trim()
+    .notEmpty()
+    .withMessage("fullName is required")
+    .isLength({ min: 3 })
+    .withMessage("fullName must be at least 3 characters")
+    .escape(),
+  body("email")
+    .trim()
+    .notEmpty()
+    .withMessage("Email is required")
+    .isEmail()
+    .withMessage("Invalid email format")
+    .normalizeEmail(),
+  body("password")
+    .notEmpty()
+    .withMessage("Password is required")
+    .matches(passwordPattern)
+    .withMessage(
+      "Password must be 8 - 20 chars, include uppercase, lowercase, number, special char"
+    ),
+  body("role")
+    .notEmpty()
+    .isIn(["USER", "OWNER"])
+    .withMessage("Should either be USER or OWNER"),
+  body("otp")
+    .notEmpty()
+    .withMessage("OTP is required")
+    .isNumeric()
+    .withMessage("OTP must be numeric")
+    .isLength({ min: 6, max: 6 })
+    .withMessage("OTP must be 6 digits"),
 ];
 
 // Validation & sanitization chains for login
 const loginValidation = [
-	body("email")
-		.trim()
-		.notEmpty()
-		.withMessage("Email is required")
-		.isEmail()
-		.withMessage("Invalid email format")
-		.normalizeEmail(),
-	body("password").notEmpty().withMessage("Password is required"),
+  body("email")
+    .trim()
+    .notEmpty()
+    .withMessage("Email is required")
+    .isEmail()
+    .withMessage("Invalid email format")
+    .normalizeEmail(),
+  body("password").notEmpty().withMessage("Password is required"),
+];
+
+const otpValidation = [
+  body("email")
+    .trim()
+    .notEmpty()
+    .withMessage("Email is required")
+    .isEmail()
+    .withMessage("Invalid email format")
+    .normalizeEmail(),
+  body("fullName")
+    .trim()
+    .notEmpty()
+    .withMessage("fullName is required")
+    .isLength({ min: 3 })
+    .withMessage("fullName must be at least 3 characters")
+    .escape(),
 ];
 
 // // Validation & sanitization chains
@@ -238,19 +266,20 @@ const loginValidation = [
 // ];
 
 export {
-	signupValidation,
-	loginValidation,
-	// createQuestionValidation,
-	// updateQuestionValidation,
-	// getAllValidation,
-	// getByIdValidation,
-	// createAnswerValidation,
-	// getByAnswerIdValidation,
-	// getAllAnswerValidation,
-	// updateAnswerValidation,
-	// userDeleteValidation,
-	// userUpdateValidation,
-	// voteAnswerValidation,
-	// acceptAnswerValidation,
-	// voteQuestionValidation
+  signupValidation,
+  loginValidation,
+  otpValidation,
+  // createQuestionValidation,
+  // updateQuestionValidation,
+  // getAllValidation,
+  // getByIdValidation,
+  // createAnswerValidation,
+  // getByAnswerIdValidation,
+  // getAllAnswerValidation,
+  // updateAnswerValidation,
+  // userDeleteValidation,
+  // userUpdateValidation,
+  // voteAnswerValidation,
+  // acceptAnswerValidation,
+  // voteQuestionValidation
 };
