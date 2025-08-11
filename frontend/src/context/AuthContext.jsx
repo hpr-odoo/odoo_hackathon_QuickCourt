@@ -1,9 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 import toast from "react-hot-toast";
 
 const AuthContext = createContext();
 
-// API Base URL - matches your backend port
 const API_BASE_URL = "http://localhost:8000";
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -15,12 +14,10 @@ export const useAuth = () => {
   return context;
 };
 
-// JWT token utilities
 const getToken = () => localStorage.getItem("quickcourt_token");
 const setToken = (token) => localStorage.setItem("quickcourt_token", token);
 const removeToken = () => localStorage.removeItem("quickcourt_token");
 
-// Decode JWT payload (basic decode without verification)
 const decodeJWT = (token) => {
   try {
     const base64Url = token.split(".")[1];
@@ -55,15 +52,14 @@ export const AuthProvider = ({ children }) => {
           const userData = {
             id: payload.id,
             email: payload.email,
-            role: payload.role.toLowerCase(), // Convert to frontend format (user, owner, admin)
+            role: payload.role.toLowerCase(),
             status: payload.status,
-            fullName: payload.fullName || payload.email.split("@")[0], // Fallback name
-            token: token,
+            fullName: payload.fullName || payload.email.split("@")[0],
+            profilePic: payload.profilePic || undefined,
           };
           setUser(userData);
           setIsAuthenticated(true);
         } else {
-          // Token expired or invalid
           removeToken();
         }
       } catch (error) {
@@ -129,6 +125,7 @@ export const AuthProvider = ({ children }) => {
             role: payload.role.toLowerCase(), // Convert ROLE to lowercase for frontend
             status: payload.status,
             fullName: payload.fullName || payload.email.split("@")[0],
+            profilePic: payload.profilePic || undefined,
             token: token,
           };
 
@@ -292,6 +289,7 @@ export const AuthProvider = ({ children }) => {
             role: payload.role.toLowerCase(),
             status: payload.status,
             fullName: payload.fullName || temp.fullName,
+            profilePic: payload.profilePic || undefined,
             token: token,
           };
 

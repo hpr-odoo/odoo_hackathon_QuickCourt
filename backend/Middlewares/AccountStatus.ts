@@ -6,7 +6,7 @@ import { ROLE_STATUS } from "../Types/Enums";
 // Public routes that shouldn't require auth/token
 const isAccountActiveMiddlewarePathsToSkip = [
   /^\/signup$/,
-  /^\/login$/,
+  // /^\/login$/,
   /^\/sendOtp$/,
 ];
 

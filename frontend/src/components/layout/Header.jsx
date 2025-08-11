@@ -7,6 +7,7 @@ const Header = () => {
   const { user, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
+  console.log(user);
   const handleLogout = () => {
     logout();
     navigate("/auth");
@@ -88,7 +89,11 @@ const Header = () => {
                 <div className="flex items-center space-x-3 bg-gray-50 rounded-full px-4 py-2 border border-gray-200 hover:border-gray-300 transition-colors duration-200">
                   <div className="h-10 w-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full overflow-hidden flex items-center justify-center shadow-lg">
                     <img
-                      src={user?.avatar || "/assets/placeholder.png"}
+                      src={
+                        user?.profilePic
+                          ? `data:image/jpeg;base64,${user.profilePic}`
+                          : "/assets/placeholder.png"
+                      }
                       alt="Avatar"
                       className="h-full w-full object-cover"
                       onError={(e) => {

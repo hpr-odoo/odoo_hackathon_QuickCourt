@@ -153,7 +153,6 @@ const signup = async (req: Request, res: Response) => {
       email,
       password: hashed,
       profilePic: image || undefined,
-      status: ROLE_STATUS.INACTIVE,
     });
 
     if (!user) {
@@ -173,6 +172,7 @@ const signup = async (req: Request, res: Response) => {
         fullName: user.fullName,
         role: role,
         status: user.status,
+        profilePic: user.profilePic || undefined,
       },
       JWT_SECRET,
       {
@@ -266,6 +266,7 @@ const login = async (req: Request, res: Response) => {
         fullName: people.fullName,
         role: role,
         status: people.status,
+        profilePic: people.profilePic || undefined,
       },
       JWT_SECRET,
       {
