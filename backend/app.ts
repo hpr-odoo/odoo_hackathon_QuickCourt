@@ -8,6 +8,7 @@ import AdminRouter from "./Routes/AdminRoutes";
 import SportRouter from "./Routes/SportRoutes";
 import VenueRouter from "./Routes/VenueRoutes";
 import BookingRouter from "./Routes/BookingRoutes";
+import OwnerRouter from "./Routes/OwnerRoutes";
 import { isAccountActive } from "./Middlewares/AccountStatus";
 import { isAccountAdmin } from "./Middlewares/AdminMiddleware";
 
@@ -35,6 +36,7 @@ app.use("/admin", isAccountAdmin, AdminRouter);
 app.use("/sport", SportRouter);
 app.use("/venue", VenueRouter);
 app.use("/book", BookingRouter);
+app.use("/owner", OwnerRouter);
 
 (async function connectAndStart() {
   await mongoose

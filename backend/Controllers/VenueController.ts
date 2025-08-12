@@ -234,4 +234,205 @@ const activeCourtTimings = async (req: Request, res: Response) => {
   }
 };
 
-export { getAllVenues, getCourtById, getAllBookedCourts, activeCourtTimings };
+const createCourt = async (req: Request, res: Response) => {
+  try {
+    const {
+      name,
+      vid,
+      sport,
+      courtStatus,
+      monFri,
+      satSun,
+      holiday,
+      decodedToken,
+    } = req.body;
+
+    if (!decodedToken) {
+      return res.status(401).json({
+        message: `User is unauthenticated`,
+        success: false,
+      });
+    }
+
+    const newCourt = await courtModel.create({
+      name,
+      vid,
+      sport,
+      courtStatus,
+      monFri,
+      satSun,
+      holiday,
+    });
+
+    if (!newCourt) {
+      return res.status(401).json({
+        message: "Could not create court",
+        success: false,
+      });
+    }
+
+    return res.status(201).json({
+      message: "Court created successfully",
+      success: true,
+      data: newCourt,
+    });
+  } catch (error: any) {
+    console.error(error);
+    return res.status(500).json({
+      message: `Failed to create court: ${error.message || error}`,
+      success: false,
+    });
+  }
+};
+
+const getAllCourts = async (req: Request, res: Response) => {
+  try {
+    const { vid, decodedToken } = req.body;
+
+    if (!decodedToken) {
+      return res.status(401).json({
+        message: `User is unauthenticated`,
+        success: false,
+      });
+    }
+
+    const filter: any = {};
+
+    filter.vid = vid;
+
+    const courts = await courtModel.find(filter).lean();
+
+    if (!courts || courts.length === 0) {
+      return res.status(404).json({
+        message: "No courts found",
+        success: false,
+      });
+    }
+
+    return res.status(200).json({
+      message: "Courts fetched successfully",
+      success: true,
+      data: courts,
+    });
+  } catch (error: any) {
+    console.error(error);
+    return res.status(500).json({
+      message: `Error fetching courts: ${error.message || error}`,
+      success: false,
+    });
+  }
+};
+
+const updateCourt = async (req: Request, res: Response) => {
+  try {
+    const { cid, decodedToken } = req.body;
+
+    if (!decodedToken) {
+      return res.status(401).json({
+        message: `User is unauthenticated`,
+        success: false,
+      });
+    }
+
+    const updateData: any = {};
+    const allowedFields = [
+      "name",
+      "vid",
+      "sport",
+      "courtStatus",
+      "monFri",
+      "satSun",
+      "holiday",
+    ];
+
+    // Filter only allowed fields that are provided in body
+    allowedFields.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        updateData[field] = req.body[field];
+      }
+    });
+
+    if (updateData.vid && !Types.ObjectId.isValid(updateData.vid)) {
+      return res.status(400).json({
+        message: "Invalid venue ID (vid)",
+        success: false,
+      });
+    }
+
+    const updatedCourt = await courtModel
+      .findByIdAndUpdate(cid, updateData, {
+        new: true,
+        runValidators: true,
+      })
+      .lean();
+
+    if (!updatedCourt) {
+      return res.status(404).json({
+        message: "Court not found",
+        success: false,
+      });
+    }
+
+    return res.status(200).json({
+      message: "Court updated successfully",
+      success: true,
+      data: updatedCourt,
+    });
+  } catch (error: any) {
+    console.error(error);
+    return res.status(500).json({
+      message: `Error updating court: ${error.message || error}`,
+      success: false,
+    });
+  }
+};
+
+// const deleteCourt = async (req: Request, res: Response) => {
+//   try {
+//     const { cid, decodedToken } = req.body;
+
+//     if (!decodedToken) {
+//       return res.status(401).json({
+//         message: `User is unauthenticated`,
+//         success: false,
+//       });
+//     }
+
+//     const updatedCourt = await courtModel
+//       .findByIdAndUpdate(
+//         cid,
+//         { courtStatus: COURT_STATUS.INACTIVE },
+//         { new: true }
+//       )
+//       .lean();
+
+//     if (!updatedCourt) {
+//       return res.status(404).json({
+//         message: "Court not found",
+//         success: false,
+//       });
+//     }
+
+//     return res.status(200).json({
+//       message: "Court soft deleted successfully",
+//       success: true,
+//       data: updatedCourt,
+//     });
+//   } catch (error: any) {
+//     console.error(error);
+//     return res.status(500).json({
+//       message: `Error soft deleting court: ${error.message || error}`,
+//       success: false,
+//     });
+//   }
+// };
+
+export {
+  getAllVenues,
+  getCourtById,
+  getAllBookedCourts,
+  activeCourtTimings,
+  createCourt,
+  getAllCourts,
+  updateCourt,
+};

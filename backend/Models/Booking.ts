@@ -56,6 +56,10 @@ const bookingSchema = new Schema<IBookingDocument>(
       default: BOOKING_STATUS.CONFIRMED,
       required: true,
     },
+    price: {
+      type: Number,
+      required: true,
+    },
   },
   { timestamps: true }
 );

@@ -126,7 +126,7 @@ export interface IOwnerDocument extends IOwner, Document {
 
 export interface IVenue {
   name: string;
-  picture: Buffer[];
+  picture: String[];
   video: string | undefined;
   operatingHours: string;
   address: string;
@@ -192,6 +192,7 @@ export interface IBooking {
     }[];
   }[];
   bookingStatus: BOOKING_STATUS;
+  price: number;
 }
 
 export interface IBookingDocument extends IBooking, Document {
