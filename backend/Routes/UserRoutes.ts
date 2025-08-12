@@ -1,10 +1,5 @@
 import express from "express";
 import {
-  userUpdateValidation,
-  userDeleteValidation,
-  userProfileValidation,
-} from "../Middlewares/UserValidation";
-import {
   getUserProfile,
   getAllUsers,
   updateUser,
@@ -17,25 +12,13 @@ const Router = express.Router();
 // Get all users (admin only)
 Router.route("/").get(checkUserStatus, getAllUsers);
 
-// Get user profile by ID
-Router.route("/:id").get(
-  userProfileValidation,
-  checkUserStatus,
-  getUserProfile
-);
+// Get user profile by email (POST)
+Router.route("/profile").post(checkUserStatus, getUserProfile);
 
 // Update user profile
-Router.route("/:id/update").post(
-  userUpdateValidation,
-  checkUserStatus,
-  updateUser
-);
+Router.route("/update").post(checkUserStatus, updateUser);
 
 // Set user status to inactive (delete)
-Router.route("/:id/delete").post(
-  userDeleteValidation,
-  checkUserStatus,
-  deleteUser
-);
+Router.route("/delete").post(checkUserStatus, deleteUser);
 
 export default Router;

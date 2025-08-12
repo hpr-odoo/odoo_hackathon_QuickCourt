@@ -76,19 +76,6 @@ const getAllUsers = async (_req: Request, res: Response) => {
 // Update user profile
 const updateUser = async (req: Request, res: Response) => {
   try {
-    const errors = validationResult(req);
-
-    if (!errors.isEmpty()) {
-      const response: StandardResponse = {
-        message: `Validation failed: ${errors
-          .array()
-          .map((err) => err.msg)
-          .join(", ")}`,
-        success: false,
-      };
-      return res.status(400).json(response);
-    }
-
     const email = req.body.email;
     const { fullName, oldPassword, newPassword, profilePic } = req.body;
 

@@ -42,40 +42,70 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
+  // Function to fetch user profile including profilePic
+  const fetchUserProfile = async (email) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/user/profile`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${getToken()}`,
+        },
+        body: JSON.stringify({ email }),
+      });
+
+      const data = await response.json();
+      if (data.success && data.data) {
+        return data.data;
+      }
+      return null;
+    } catch (error) {
+      console.error("Error fetching user profile:", error);
+      return null;
+    }
+  };
+
   useEffect(() => {
-    const token = getToken();
-    if (token) {
-      try {
-        const payload = decodeJWT(token);
-        if (payload && payload.exp * 1000 > Date.now()) {
-          // Check if user account is active
-          if (payload.status !== "ACTIVE") {
-            toast.error("Your account is inactive. Please contact support.");
-            removeToken();
-            setUser(null);
-            setIsAuthenticated(false);
+    const initializeAuth = async () => {
+      const token = getToken();
+      if (token) {
+        try {
+          const payload = decodeJWT(token);
+          if (payload && payload.exp * 1000 > Date.now()) {
+            // Check if user account is active
+            if (payload.status !== "ACTIVE") {
+              toast.error("Your account is inactive. Please contact support.");
+              removeToken();
+              setUser(null);
+              setIsAuthenticated(false);
+            } else {
+              // Fetch full user profile including profilePic
+              const fullProfile = await fetchUserProfile(payload.email);
+
+              // Token is valid and not expired, and user is active
+              const userData = {
+                id: payload.id,
+                email: payload.email,
+                role: payload.role.toLowerCase(),
+                status: payload.status,
+                fullName: payload.fullName || payload.email.split("@")[0],
+                profilePic: fullProfile?.profilePic || undefined,
+              };
+              setUser(userData);
+              setIsAuthenticated(true);
+            }
           } else {
-            // Token is valid and not expired, and user is active
-            const userData = {
-              id: payload.id,
-              email: payload.email,
-              role: payload.role.toLowerCase(),
-              status: payload.status,
-              fullName: payload.fullName || payload.email.split("@")[0],
-              profilePic: payload.profilePic || undefined,
-            };
-            setUser(userData);
-            setIsAuthenticated(true);
+            removeToken();
           }
-        } else {
+        } catch (error) {
+          console.error("Error processing stored token:", error);
           removeToken();
         }
-      } catch (error) {
-        console.error("Error processing stored token:", error);
-        removeToken();
       }
-    }
-    setLoading(false);
+      setLoading(false);
+    };
+
+    initializeAuth();
   }, []);
 
   const sendOtp = async (email, fullName) => {
@@ -127,13 +157,16 @@ export const AuthProvider = ({ children }) => {
         const payload = decodeJWT(token);
 
         if (payload) {
+          // Fetch full user profile including profilePic
+          const fullProfile = await fetchUserProfile(payload.email);
+
           const userData = {
             id: payload.id,
             email: payload.email,
             role: payload.role.toLowerCase(), // Convert ROLE to lowercase for frontend
             status: payload.status,
             fullName: payload.fullName || payload.email.split("@")[0],
-            profilePic: payload.profilePic || undefined,
+            profilePic: fullProfile?.profilePic || undefined,
             token: token,
           };
 
@@ -196,12 +229,16 @@ export const AuthProvider = ({ children }) => {
         const payload = decodeJWT(token);
 
         if (payload) {
+          // Fetch full user profile including profilePic
+          const fullProfile = await fetchUserProfile(payload.email);
+
           const newUserData = {
             id: payload.id,
             email: payload.email,
             role: payload.role.toLowerCase(),
             status: payload.status,
             fullName: userData.fullName,
+            profilePic: fullProfile?.profilePic || undefined,
             token: token,
           };
 
@@ -297,13 +334,16 @@ export const AuthProvider = ({ children }) => {
         const payload = decodeJWT(token);
 
         if (payload) {
+          // Fetch full user profile including profilePic
+          const fullProfile = await fetchUserProfile(payload.email);
+
           const newUserData = {
             id: payload.id,
             email: payload.email,
             role: payload.role.toLowerCase(),
             status: payload.status,
             fullName: payload.fullName || temp.fullName,
-            profilePic: payload.profilePic || undefined,
+            profilePic: fullProfile?.profilePic || undefined,
             token: token,
           };
 
@@ -355,7 +395,7 @@ export const AuthProvider = ({ children }) => {
     try {
       setLoading(true);
 
-      const requestData = { ...updateData };
+      const requestData = { ...updateData, email: user.email };
 
       // Handle profile picture - optimize size
       if (updateData.profilePic) {
@@ -375,7 +415,7 @@ export const AuthProvider = ({ children }) => {
         }
       }
 
-      const response = await fetch(`${API_BASE_URL}/user/${user.id}/update`, {
+      const response = await fetch(`${API_BASE_URL}/user/update`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -394,22 +434,20 @@ export const AuthProvider = ({ children }) => {
       }
 
       if (data.success && data.data) {
-        const { user: updatedUser, token: newToken } = data.data;
+        // Refresh user profile to get updated data including profilePic
+        const fullProfile = await fetchUserProfile(user.email);
 
-        // Update user state with new data
+        // Update user state with refreshed data
         const newUserData = {
-          id: updatedUser._id,
-          email: updatedUser.email,
-          role: (updatedUser.role || "user").toLowerCase(),
-          status: updatedUser.status,
-          fullName: updatedUser.fullName,
-          profilePic: updatedUser.profilePic || undefined,
+          id: user.id,
+          email: fullProfile?.email || user.email,
+          role: user.role,
+          status: fullProfile?.status || user.status,
+          fullName: fullProfile?.fullName || user.fullName,
+          profilePic: fullProfile?.profilePic || undefined,
         };
 
         setUser(newUserData);
-        if (newToken) {
-          setToken(newToken);
-        }
 
         toast.success("Profile updated successfully!");
         return { success: true };
@@ -447,6 +485,7 @@ export const AuthProvider = ({ children }) => {
     logout,
     resendOTP,
     updateProfile,
+    fetchUserProfile,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

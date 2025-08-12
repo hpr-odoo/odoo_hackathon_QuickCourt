@@ -12,7 +12,6 @@ import { sendEmail } from "../Utils/Utlis";
 import { emailOtpModel } from "../Models/emailOtp";
 import dotenv from "dotenv";
 
-// Ensure environment variables are loaded before accessing them
 dotenv.config();
 
 const JWT_SECRET = process.env["JWT_SECRET"]!;
@@ -33,7 +32,6 @@ const sendOtp = async (req: Request, res: Response) => {
   const { email, fullName }: { email: string; fullName: string } = req.body;
 
   try {
-    // Check for existing user
     const existing = await userModel.findOne({ email });
 
     if (existing) {
@@ -173,7 +171,6 @@ const signup = async (req: Request, res: Response) => {
         fullName: user.fullName,
         role: role,
         status: user.status,
-        profilePic: user.profilePic || undefined,
       },
       JWT_SECRET,
       {
@@ -277,7 +274,6 @@ const login = async (req: Request, res: Response) => {
         fullName: people.fullName,
         role: role,
         status: people.status,
-        profilePic: people.profilePic || undefined,
       },
       JWT_SECRET,
       {

@@ -3,6 +3,8 @@ import { StandardResponse } from "../Types/GeneralTypes";
 import { userModel } from "../Models/User";
 import { cookieCheckerFunction } from "./cookieChecker";
 import { ROLE_STATUS } from "../Types/Enums";
+import { ownerModel } from "../Models/Owner";
+import { adminModel } from "../Models/Admin";
 // Public routes that shouldn't require auth/token
 const isAccountActiveMiddlewarePathsToSkip = [
   /^\/signup$/,
@@ -25,9 +27,25 @@ export const isAccountActive = async (
     let userAccountStatus;
 
     if (req.path === "/login") {
-      userAccountStatus = await userModel.findOne({
-        email: req.body.email,
-      });
+      userAccountStatus = await userModel
+        .findOne({
+          email: req.body.email,
+        })
+        .lean();
+      if (!userAccountStatus) {
+        userAccountStatus = await ownerModel
+          .findOne({
+            email: req.body.email,
+          })
+          .lean();
+      }
+      if (!userAccountStatus) {
+        userAccountStatus = await adminModel
+          .findOne({
+            email: req.body.email,
+          })
+          .lean();
+      }
     } else {
       const response = cookieCheckerFunction(req);
 
@@ -44,9 +62,25 @@ export const isAccountActive = async (
 
       (req as any).body.decodedToken = userDecodedToken;
 
-      userAccountStatus = await userModel.findOne({
-        email: userDecodedToken.email,
-      });
+      userAccountStatus = await userModel
+        .findOne({
+          email: userDecodedToken.email,
+        })
+        .lean();
+      if (!userAccountStatus) {
+        userAccountStatus = await ownerModel
+          .findOne({
+            email: userDecodedToken.email,
+          })
+          .lean();
+      }
+      if (!userAccountStatus) {
+        userAccountStatus = await adminModel
+          .findOne({
+            email: userDecodedToken.email,
+          })
+          .lean();
+      }
     }
 
     if (!userAccountStatus) {

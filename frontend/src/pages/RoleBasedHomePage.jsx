@@ -17,6 +17,7 @@ const RoleBasedHomePage = () => {
   switch (user.role) {
     case "admin":
       return <AdminHomePage />;
+    case "owner":
     case "facility_owner":
     case "Facility Owner":
       return <FacilityOwnerHomePage />;
