@@ -24,19 +24,22 @@ const FacilityOwnerHomePage = () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch("http://localhost:8000/owner/dashboard", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${
-            localStorage.getItem("quickcourt_token") || ""
-          }`,
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          email: user?.email,
-        }),
-      });
+      const response = await fetch(
+        "https://quickcourt-is2k.onrender.com/owner/dashboard",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${
+              localStorage.getItem("quickcourt_token") || ""
+            }`,
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            email: user?.email,
+          }),
+        }
+      );
 
       const result = await response.json();
 

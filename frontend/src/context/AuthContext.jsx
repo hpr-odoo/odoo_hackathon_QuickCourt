@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 
 const AuthContext = createContext();
 
-const API_BASE_URL = "http://localhost:8000";
+const API_BASE_URL = "https://quickcourt-is2k.onrender.com";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
@@ -64,6 +64,12 @@ export const AuthProvider = ({ children }) => {
       return null;
     }
   };
+  useEffect(async () => {
+    const res = await fetch(`${API_BASE_URL}/venue/getAllVenues`, {
+      method: "POST",
+    });
+    console.log(res);
+  }, []);
 
   useEffect(() => {
     const initializeAuth = async () => {

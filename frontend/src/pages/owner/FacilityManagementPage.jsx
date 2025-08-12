@@ -15,7 +15,7 @@ import {
   FiX,
 } from "react-icons/fi";
 
-const API = "http://localhost:8000";
+const API = "https://quickcourt-is2k.onrender.com";
 const authHeader = () => ({
   "Content-Type": "application/json",
   Authorization: `Bearer ${localStorage.getItem("quickcourt_token") || ""}`,

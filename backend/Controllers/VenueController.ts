@@ -8,16 +8,6 @@ import { ICourt } from "../Types/ModelTypes";
 
 const getAllVenues = async (req: Request, res: Response) => {
   try {
-    const { decodedToken } = req.body;
-
-    if (!decodedToken) {
-      const response: StandardResponse = {
-        message: `User is unauthenticated`,
-        success: false,
-      };
-      return res.status(401).json(response);
-    }
-
     const venues = await venueModel.find().lean();
 
     // Always return a success with an array; if none, send empty list
