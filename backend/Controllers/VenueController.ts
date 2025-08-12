@@ -20,21 +20,17 @@ const getAllVenues = async (req: Request, res: Response) => {
 
     const venues = await venueModel.find().lean();
 
-    if (!venues || !Array.isArray(venues) || venues.length === 0) {
-      const response: StandardResponse = {
-        message: `Venues not found`,
-        success: false,
-      };
-      return res.status(401).json(response);
-    }
-
+    // Always return a success with an array; if none, send empty list
     const response: DataResponse = {
-      message: `Fetched venues successfully`,
+      message:
+        venues && Array.isArray(venues) && venues.length > 0
+          ? `Fetched venues successfully`
+          : `No venues found`,
       success: true,
-      data: venues,
+      data: Array.isArray(venues) ? venues : [],
     };
 
-    return res.status(201).json(response);
+    return res.status(200).json(response);
   } catch (err) {
     console.error(err);
 
@@ -302,17 +298,13 @@ const getAllCourts = async (req: Request, res: Response) => {
 
     const courts = await courtModel.find(filter).lean();
 
-    if (!courts || courts.length === 0) {
-      return res.status(404).json({
-        message: "No courts found",
-        success: false,
-      });
-    }
-
     return res.status(200).json({
-      message: "Courts fetched successfully",
+      message:
+        courts && Array.isArray(courts) && courts.length > 0
+          ? "Courts fetched successfully"
+          : "No courts found",
       success: true,
-      data: courts,
+      data: Array.isArray(courts) ? courts : [],
     });
   } catch (error: any) {
     console.error(error);

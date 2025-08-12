@@ -35,8 +35,12 @@ const venueSchema = new Schema<IVenueDocument>(
       required: true,
     },
     amenities: {
-      type: String,
-      required: false,
+      type: [
+        {
+          type: String,
+          required: false,
+        },
+      ],
     },
     about: {
       type: String,
@@ -106,9 +110,6 @@ venueSchema.pre("validate", function (next) {
 
   const maxSize = 1 * 1024 * 1024; // 1MB in bytes
   for (const pic of pics) {
-    if (!Buffer.isBuffer(pic)) {
-      return next(new Error("Each picture must be a Buffer"));
-    }
     if (pic.length >= maxSize) {
       return next(new Error("Each picture must be less than 1MB"));
     }
@@ -143,17 +144,17 @@ venueSchema.pre("validate", function (next) {
       return next(new Error("location array must contain only valid numbers"));
     }
   }
-  const cid = this.cid;
+  // const cid = this.cid;
 
-  if (!Array.isArray(cid) || cid.length === 0) {
-    return next(new Error("cid must be a non-empty array"));
-  }
+  // if (!Array.isArray(cid) || cid.length === 0) {
+  //   return next(new Error("cid must be a non-empty array"));
+  // }
 
-  for (const id of cid) {
-    if (!Types.ObjectId.isValid(id)) {
-      return next(new Error(`Invalid ObjectId found in cid: ${id}`));
-    }
-  }
+  // for (const id of cid) {
+  //   if (!Types.ObjectId.isValid(id)) {
+  //     return next(new Error(`Invalid ObjectId found in cid: ${id}`));
+  //   }
+  // }
 
   if (this.cid && !validateObjectIds(this.cid)) {
     return next(new Error("Invalid ObjectId found in cid"));

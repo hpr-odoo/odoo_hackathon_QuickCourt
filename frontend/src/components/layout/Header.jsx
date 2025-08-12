@@ -225,6 +225,14 @@ const Header = () => {
                   </Link>
                   <div className="h-6 w-px bg-gray-300"></div>
                   <Link
+                    to="/admin-login"
+                    className="flex items-center space-x-2 text-gray-600 hover:text-purple-600 transition-all duration-200 py-2 px-4 rounded-lg hover:bg-purple-50 group"
+                  >
+                    <Settings className="h-4 w-4 group-hover:scale-110 transition-transform duration-200" />
+                    <span className="text-sm font-medium">Admin</span>
+                  </Link>
+                  <div className="h-6 w-px bg-gray-300"></div>
+                  <Link
                     to="/auth"
                     className="bg-black text-white px-6 py-2.5 rounded-lg font-semibold text-sm hover:shadow-lg transition-all duration-200 hover:scale-105"
                   >

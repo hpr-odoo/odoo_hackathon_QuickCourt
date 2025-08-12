@@ -4,10 +4,15 @@ import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "./context/AuthContext";
 import AuthPage from "./pages/AuthPage";
 import RoleBasedHomePage from "./pages/RoleBasedHomePage";
+import FacilityManagementPage from "./pages/owner/FacilityManagementPage";
+import CourtManagementPage from "./pages/owner/CourtManagementPage";
+import TimeSlotManagementPage from "./pages/owner/TimeSlotManagementPage";
 import Layout from "./components/layout/Layout";
-import ProtectedRoute from "./components/auth/ProtectedRoute";
+import OwnerRoute from "./components/auth/OwnerRoute";
 import VenuesListPage from "./pages/VenuesListPage";
 import ProfilePage from "./pages/ProfilePage";
+import AdminLoginPage from "./pages/admin/AdminLoginPage";
+import AdminLayout from "./pages/admin/AdminLayout";
 
 function App() {
   return (
@@ -16,10 +21,37 @@ function App() {
         <div className="App">
           <Routes>
             <Route path="/auth" element={<AuthPage />} />
+            <Route path="/admin-login" element={<AdminLoginPage />} />
+            <Route path="/admin" element={<AdminLayout />} />
             <Route path="/" element={<Layout />}>
               <Route index element={<RoleBasedHomePage />} />
               <Route path="venues" element={<VenuesListPage />} />
               <Route path="profile" element={<ProfilePage />} />
+              {/* Owner management pages (owner-only) */}
+              <Route
+                path="owner/facility"
+                element={
+                  <OwnerRoute>
+                    <FacilityManagementPage />
+                  </OwnerRoute>
+                }
+              />
+              <Route
+                path="owner/courts"
+                element={
+                  <OwnerRoute>
+                    <CourtManagementPage />
+                  </OwnerRoute>
+                }
+              />
+              <Route
+                path="owner/slots"
+                element={
+                  <OwnerRoute>
+                    <TimeSlotManagementPage />
+                  </OwnerRoute>
+                }
+              />
               {/* Add more protected routes here as needed */}
             </Route>
           </Routes>
