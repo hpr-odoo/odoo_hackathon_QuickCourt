@@ -13,7 +13,7 @@ const venueSchema = new Schema<IVenueDocument>(
     picture: {
       type: [
         {
-          type: Buffer,
+          type: String,
           required: true,
         },
       ],
