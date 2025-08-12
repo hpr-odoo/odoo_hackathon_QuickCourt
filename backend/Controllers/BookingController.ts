@@ -46,6 +46,20 @@ const bookVenueAndCourt = async (req: Request, res: Response) => {
       return res.status(401).json(response);
     }
 
+    const updatedUser = await userModel.updateOne(
+      { _id: user._id },
+      { $push: { bookingHistory: isBooked._id, activeBookings: isBooked._id } }
+    );
+
+    if (!updatedUser) {
+      const response: StandardResponse = {
+        message: `Could not update the user`,
+        success: false,
+      };
+
+      return res.status(401).json(response);
+    }
+
     const response: DataResponse = {
       message: `Booked venue successfully`,
       success: true,

@@ -4,6 +4,8 @@ import {
   getAllUsers,
   updateUser,
   deleteUser,
+  bookedVenue,
+  cancelBooking,
 } from "../Controllers/UserController";
 import { checkUserStatus } from "../Middlewares/StatusCheck";
 
@@ -20,5 +22,9 @@ Router.route("/update").post(checkUserStatus, updateUser);
 
 // Set user status to inactive (delete)
 Router.route("/delete").post(checkUserStatus, deleteUser);
+
+Router.route("/bookedVenue/bookedCourt").post(bookedVenue);
+
+Router.route("/bid/cancelBooking").post(cancelBooking);
 
 export default Router;

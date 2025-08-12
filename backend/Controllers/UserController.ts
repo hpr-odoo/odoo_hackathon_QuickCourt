@@ -4,7 +4,9 @@ import bcrypt from "bcrypt";
 import { userModel } from "../Models/User";
 import { DataResponse, StandardResponse } from "../Types/GeneralTypes";
 import dotenv from "dotenv";
-import { ROLE_STATUS } from "../Types/Enums";
+import { BOOKING_STATUS, ROLE_STATUS } from "../Types/Enums";
+import { bookingModel } from "../Models/Booking";
+import { Types } from "mongoose";
 
 dotenv.config();
 
@@ -236,4 +238,169 @@ const deleteUser = async (req: Request, res: Response) => {
   }
 };
 
-export { getUserProfile, getAllUsers, updateUser, deleteUser };
+const bookedVenue = async (req: Request, res: Response) => {
+  try {
+    const { decodedToken } = req.body;
+
+    if (!decodedToken) {
+      const response: StandardResponse = {
+        message: `User is unauthenticated`,
+        success: false,
+      };
+      return res.status(401).json(response);
+    }
+
+    const userDoc = await userModel
+      .findOne({ email: decodedToken.email })
+      .lean();
+
+    if (!userDoc) {
+      return res.status(400).json({
+        message: "User not found",
+        success: false,
+      });
+    }
+
+    const userId = userDoc._id as any;
+
+    if (!Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({
+        message: "Invalid user ID",
+        success: false,
+      });
+    }
+
+    // Aggregate to unwind schedule & timing arrays and project relevant details
+    const bookings = await bookingModel.aggregate([
+      {
+        $match: {
+          user: new Types.ObjectId(userId),
+          bookingStatus: BOOKING_STATUS.CONFIRMED,
+        },
+      },
+      { $unwind: "$schedule" },
+      { $unwind: "$schedule.timing" },
+      { $unwind: "$schedule.timing.venue" },
+      { $unwind: "$schedule.timing.venue.cid" },
+      {
+        $project: {
+          _id: 1,
+          price: 1,
+          bookingCreatedAt: "$createdAt",
+          date: "$schedule.date",
+          startTiming: "$schedule.timing.timeslot.startTiming",
+          endTiming: "$schedule.timing.timeslot.endTiming",
+          venueId: "$schedule.timing.venue.vid",
+          courtId: "$schedule.timing.venue.cid",
+        },
+      },
+    ]);
+
+    if (!bookings || bookings.length === 0) {
+      return res.status(404).json({
+        message: "No bookings found for this user",
+        success: false,
+      });
+    }
+
+    return res.status(200).json({
+      message: "User bookings fetched successfully",
+      success: true,
+      data: bookings,
+    });
+  } catch (error: any) {
+    console.error(error);
+    return res.status(500).json({
+      message: `Error fetching user bookings: ${error.message || error}`,
+      success: false,
+    });
+  }
+};
+
+const cancelBooking = async (req: Request, res: Response) => {
+  try {
+    const { bid, decodedToken } = req.body;
+
+    if (!decodedToken) {
+      const response: StandardResponse = {
+        message: `User is unauthenticated`,
+        success: false,
+      };
+      return res.status(401).json(response);
+    }
+
+    if (!Types.ObjectId.isValid(bid)) {
+      return res
+        .status(400)
+        .json({ message: "Invalid booking ID", success: false });
+    }
+
+    const userDoc = await userModel
+      .findOne({ email: decodedToken.email })
+      .lean();
+
+    if (!userDoc) {
+      return res.status(400).json({
+        message: "User not found",
+        success: false,
+      });
+    }
+
+    const userId = userDoc._id as any;
+
+    // Find booking owned by user
+    const booking = await bookingModel.findOne({
+      _id: bid,
+      user: new Types.ObjectId(userId),
+    });
+
+    if (!booking) {
+      return res.status(404).json({
+        message: "Booking not found or not owned by user",
+        success: false,
+      });
+    }
+
+    if (booking.bookingStatus === BOOKING_STATUS.CANCELLED) {
+      return res
+        .status(400)
+        .json({ message: "Booking already cancelled", success: false });
+    }
+
+    booking.bookingStatus = BOOKING_STATUS.CANCELLED;
+    await booking.save();
+
+    // Remove booking from active booking
+    const userUpdated = await userModel.updateOne(
+      { email: decodedToken.email },
+      { $pull: { activeBookings: booking._id } }
+    );
+
+    if (!userUpdated) {
+      const response: StandardResponse = {
+        message: `User was not updated`,
+        success: false,
+      };
+      return res.status(401).json(response);
+    }
+
+    return res
+      .status(200)
+      .json({ message: "Booking cancelled successfully", success: true });
+  } catch (err: any) {
+    console.error(err);
+    return res.status(500).json({
+      message: `Error cancelling booking: ${err.message || err}`,
+      success: false,
+    });
+  }
+};
+
+export {
+  getUserProfile,
+  getAllUsers,
+  updateUser,
+  deleteUser,
+  bookedVenue,
+  cancelBooking,
+};
