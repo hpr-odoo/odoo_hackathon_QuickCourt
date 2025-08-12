@@ -143,7 +143,7 @@ const DashboardHeader = ({ user }) => {
   );
 };
 
-const StatCard = ({ icon: Icon, label, value, colorClass, isLoading }) => {
+const StatCard = ({ icon, label, value, colorClass, isLoading }) => {
   if (isLoading) {
     return (
       <div className="bg-white rounded-2xl p-5 shadow-sm animate-pulse">
@@ -162,7 +162,9 @@ const StatCard = ({ icon: Icon, label, value, colorClass, isLoading }) => {
     <div className="bg-white rounded-2xl p-5 shadow-md border border-slate-100/80 hover:shadow-xl transition-all duration-300">
       <div className="flex items-center">
         <div className={`p-3 ${colorClass.bg} rounded-xl`}>
-          <Icon className={`h-6 w-6 ${colorClass.text}`} />
+          {React.createElement(icon, {
+            className: `h-6 w-6 ${colorClass.text}`,
+          })}
         </div>
         <div className="ml-4">
           <p className="text-sm font-medium text-slate-600">{label}</p>

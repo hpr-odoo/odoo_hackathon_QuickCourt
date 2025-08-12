@@ -1,5 +1,4 @@
 import { bookingModel } from "../Models/Booking";
-import mongoose, { Types } from "mongoose";
 import { Request, Response } from "express";
 import { DataResponse, StandardResponse } from "../Types/GeneralTypes";
 import { BOOKING_STATUS, VENUE_STATUS } from "../Types/Enums";

@@ -131,7 +131,7 @@ export interface IVenue {
   operatingHours: string;
   address: string;
   city: string;
-  amenities: string;
+  amenities: string[];
   about: string;
   cid: Types.ObjectId[];
   sports: SPORTS[];
